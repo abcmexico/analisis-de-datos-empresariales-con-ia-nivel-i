@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$inputDir = Join-Path $env:USERPROFILE 'mcp-r-local\entrada'
+$chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT'
+if (-not (Test-Path -LiteralPath $chatgptRoot)) {
+  $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT'
+}
+$inputDir = Join-Path $chatgptRoot 'mcp-r-local\entrada'
 
 Write-Host 'MCP R Local - instalador para Windows' -ForegroundColor Cyan
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'No se encontró Node.js. Instala Node.js LTS y vuelve a ejecutar este script.' }

@@ -16,30 +16,95 @@ Incluye dos herramientas:
 - R 4.6.1 o una versión compatible con `Rscript` disponible en PATH.
 - Codex local.
 
-## Instalación
+## Instalación recomendada mediante clonación
 
-1. Descarga o clona esta carpeta completa. No ejecutes el servidor desde GitHub; descarga el paquete o usa una copia local.
-2. Abre PowerShell en la carpeta `mcp-r-local`.
-3. Si Windows bloquea el archivo, consulta a TI antes de cambiar las protecciones.
-4. Ejecuta:
+La siguiente opción crea la carpeta del MCP dentro de la carpeta `ChatGPT` del usuario, normalmente:
+
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\mcp-r-local`
+
+### 1. Abre PowerShell
+
+Puedes hacerlo de cualquiera de estas formas:
+
+- Presiona `Win + X` y después `A` para abrir PowerShell o Terminal como administrador. Para esta instalación normalmente no necesitas permisos de administrador.
+- Presiona `Win + R`, escribe `powershell` y presiona `Enter`.
+- Abre la carpeta donde quieres instalar el MCP, haz clic derecho en un espacio vacío y selecciona **Abrir en Terminal**.
+
+### 2. Encuentra o crea la carpeta ChatGPT
+
+Copia y pega este bloque completo en PowerShell:
+
+```powershell
+$chatgpt = Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT'
+if (-not (Test-Path -LiteralPath $chatgpt)) {
+  $chatgpt = Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT'
+}
+New-Item -ItemType Directory -Path $chatgpt -Force | Out-Null
+Set-Location $chatgpt
+Write-Host "Carpeta de ChatGPT: $chatgpt"
+```
+
+El bloque prueba primero la ruta en español `Documentos` y después la ruta en inglés `Documents`.
+
+### 3. Clona el repositorio localmente
+
+Si tienes Git instalado, copia y pega:
+
+```powershell
+git clone https://github.com/abcmexico/mcp-analisis-de-datos.git
+Set-Location .\mcp-analisis-de-datos\mcp-r-local
+```
+
+Si la carpeta ya existe porque descargaste el ZIP, usa:
+
+```powershell
+Set-Location (Join-Path $chatgpt 'mcp-analisis-de-datos\mcp-r-local')
+```
+
+No ejecutes el servidor directamente desde la página de GitHub. Debe existir como carpeta local.
+
+### 4. Comprueba los requisitos
+
+```powershell
+node --version
+npm --version
+Rscript --version
+```
+
+Si alguno de esos comandos no funciona, instala Node.js LTS o R y vuelve a abrir PowerShell.
+
+### 5. Ejecuta el instalador
+
+Si Windows bloquea el archivo, consulta a TI antes de cambiar las protecciones. Después copia y pega:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\Instalar.ps1
 ```
 
-5. El instalador comprobará Node.js, npm y Rscript, instalará las dependencias y creará la carpeta privada:
+El instalador comprobará Node.js, npm y Rscript, instalará las dependencias y creará la carpeta privada:
 
-`C:\Users\TU_USUARIO\mcp-r-local\entrada`
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\mcp-r-local\entrada`
 
-6. Copia la sección generada en `codex-mcp-r-local.toml` a la configuración local de Codex. No reemplaces otras configuraciones MCP existentes.
-7. Reinicia Codex.
+### 6. Configura Codex
+
+Copia la sección generada en `codex-mcp-r-local.toml` a la configuración local de Codex. No reemplaces otras configuraciones MCP existentes.
+
+La configuración apunta al `server.js` que acabas de clonar y a la carpeta privada de entrada. Después reinicia Codex.
 
 ## Verificación
 
-1. Descarga el archivo de prueba `datos.csv` desde el repositorio y guárdalo como:
+1. Copia el archivo de prueba incluido en el paquete a la carpeta de entrada. Desde la carpeta `mcp-r-local`, copia y pega:
 
-`C:\Users\TU_USUARIO\mcp-r-local\entrada\data.csv`
+```powershell
+Copy-Item .\datos.csv (Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT\mcp-r-local\entrada\data.csv') -Force
+```
+
+Si tu OneDrive usa la carpeta `Documents`, cambia `Documentos` por `Documents`.
+
+El archivo debe quedar como:
+
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\mcp-r-local\entrada\data.csv`
 
 2. En una conversación nueva de Codex pide:
 
