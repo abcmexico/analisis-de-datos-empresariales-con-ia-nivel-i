@@ -10,7 +10,7 @@ La implementación es guiada. En una primera sesión revisamos qué decisión qu
 
 [Guía y archivos para el usuario](docs/guia-de-inicio.md) · [Catálogo de paquetes de Statistics App](docs/instalar-paquetes-statistics-app.md)
 
-[Casos adicionales inspirados en R Programming 101: prompts y ejemplos visuales](docs/rprogramming101.md)
+[Guía para principiantes](docs/guia-principiantes-statistics-app.md) · [22 casos prácticos con prompts e imágenes](docs/casos-practicos-statistics-app.md)
 
 ## Propuesta de capacitación e implementación guiada
 
