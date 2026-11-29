@@ -8,7 +8,7 @@ Acompaño a equipos de operaciones a convertir sus datos en decisiones que pueda
 
 La implementación es guiada. En una primera sesión revisamos qué decisión quieres tomar y elegimos un caso para tu equipo. El instalador del piloto se entrega por separado a los participantes.
 
-[Guía y archivos para el usuario](docs/guia-de-inicio.md) · [Catálogo de paquetes de Statistics App](docs/instalar-paquetes-statistics-app.md)
+[Paquete instalable de MCP R Local](mcp-r-local/README.md) · [Guía y archivos para el usuario](docs/guia-de-inicio.md) · [Catálogo de paquetes de Statistics App](docs/instalar-paquetes-statistics-app.md)
 
 [Guía para principiantes](docs/guia-principiantes-statistics-app.md) · [22 casos prácticos con prompts e imágenes](docs/casos-practicos-statistics-app.md)
 

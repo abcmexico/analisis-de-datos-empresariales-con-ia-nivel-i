@@ -1,0 +1,4 @@
+[mcp_servers.mcp-r-local]
+command = "node"
+args = ["C:/RUTA/AL/PAQUETE/mcp-r-local/server.js"]
+env = { MCP_R_LOCAL_INPUT = "C:/Users/USUARIO/mcp-r-local/entrada" }
