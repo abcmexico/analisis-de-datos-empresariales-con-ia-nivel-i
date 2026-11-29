@@ -51,14 +51,14 @@ El bloque prueba primero la ruta en español `Documentos` y después la ruta en 
 Si tienes Git instalado, copia y pega:
 
 ```powershell
-git clone https://github.com/abcmexico/mcp-analisis-de-datos.git
-Set-Location .\mcp-analisis-de-datos\mcp-r-local
+git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia.git
+Set-Location .\analisis-de-datos-empresariales-con-ia\mcp-r-local
 ```
 
 Si la carpeta ya existe porque descargaste el ZIP, usa:
 
 ```powershell
-Set-Location (Join-Path $chatgpt 'mcp-analisis-de-datos\mcp-r-local')
+Set-Location (Join-Path $chatgpt 'analisis-de-datos-empresariales-con-ia\mcp-r-local')
 ```
 
 No ejecutes el servidor directamente desde la página de GitHub. Debe existir como carpeta local.

@@ -1,6 +1,6 @@
 # Guía de inicio del usuario
 
-Esta guía acompaña la implementación de **MCP - Análisis de Datos**. La primera fase trabaja con Excel y CSV. La conexión al ERP no forma parte del piloto.
+Esta guía acompaña la implementación de **Análisis de datos empresariales con Inteligencia Artificial**. Convierte datos empresariales en preguntas, análisis y visualizaciones reproducibles para apoyar decisiones. La primera fase trabaja con Excel y CSV. La conexión al ERP no forma parte del piloto.
 
 1. **Prepara tu primer caso.** Elige un archivo ficticio o aprobado y una pregunta que puedas comprobar. No compartas archivos reales ni credenciales en GitHub.
 2. **Instala el paquete del piloto.** Descarga y sigue la [guía de instalación de MCP R Local](../mcp-r-local/README.md). El instalador comprueba Node.js, npm y Rscript, prepara las dependencias y genera la configuración para Codex. Conserva las protecciones de Windows y utiliza solo archivos autorizados.

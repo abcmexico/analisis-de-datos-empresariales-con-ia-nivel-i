@@ -1,4 +1,6 @@
-# MCP - Análisis de Datos
+# Análisis de datos empresariales con Inteligencia Artificial
+
+Convierte datos empresariales en preguntas, análisis y visualizaciones reproducibles para apoyar decisiones.
 
 Acompaño a equipos de operaciones a convertir sus datos en decisiones que puedan explicar y repetir.
 

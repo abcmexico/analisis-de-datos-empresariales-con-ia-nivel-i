@@ -13,13 +13,13 @@ Los prompts están redactados para trabajar como si el usuario fuera el dueño y
 URL raw para cargar directamente desde el MCP:
 
 ```text
-https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx
+https://raw.githubusercontent.com/abcmexico/analisis-de-datos-empresariales-con-ia/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx
 ```
 
 También está disponible la versión CSV con el mismo nombre base:
 
 ```text
-https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.csv
+https://raw.githubusercontent.com/abcmexico/analisis-de-datos-empresariales-con-ia/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.csv
 ```
 
 ## Prompts
@@ -45,4 +45,4 @@ Los datos son simulados y se utilizan únicamente para demos, promoción y prueb
 
 ## Rama
 
-Todos los archivos de este ejemplo se publican en la rama `main` del repositorio `abcmexico/mcp-analisis-de-datos`.
+Todos los archivos de este ejemplo se publican en la rama `main` del repositorio `abcmexico/analisis-de-datos-empresariales-con-ia`.

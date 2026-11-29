@@ -1,6 +1,6 @@
 # Seis prompts de verificación y validación en Windows
 
-**Guía para usuarios del piloto · MCP - Análisis de Datos**
+**Guía para usuarios del piloto · Análisis de datos empresariales con Inteligencia Artificial**
 
 Usa una conversación de **Codex local en Windows**. Copia un prompt a la vez. Usa únicamente una carpeta de pruebas y datos ficticios o aprobados. Los prompts no instalan nada por su cuenta, no cambian la configuración de otros MCP y no publican archivos. Si falta algo, pide el paso exacto para instalarlo o corregirlo y conserva el mensaje de error. El piloto comienza con Excel y CSV; la conexión al ERP por API queda para otra fase.
 
