@@ -2,7 +2,7 @@
 
 **Usa esta guía antes de pedir el análisis.** Los paquetes se instalan en R, dentro del proyecto. No son módulos de RStudio ni se agregan al instalador del MCP.
 
-**Más casos:** [R Programming 101: 22 ejercicios con prompts y resultados visuales](rprogramming101.md).
+**Más casos:** [22 ejercicios con prompts y resultados visuales](casos-practicos-statistics-app.md) · [Guía para principiantes](guia-principiantes-statistics-app.md).
 
 ## Encuentra tu caso por área
 
