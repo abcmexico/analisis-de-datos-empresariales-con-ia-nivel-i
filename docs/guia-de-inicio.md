@@ -5,7 +5,13 @@ Esta guía acompaña la implementación de **MCP - Análisis de Datos**. La prim
 1. **Prepara tu primer caso.** Elige un archivo ficticio o aprobado y una pregunta que puedas comprobar. No compartas archivos reales ni credenciales en GitHub.
 2. **Recibe el paquete del piloto.** Si tu consultor ya te entregó el instalador, usa la guía incluida con ese paquete y conserva las protecciones de Windows. Puedes consultar el [archivo de inicio incluido en el ZIP](../piloto/INICIO-0.2.1.txt) y su [CSV ficticio](../piloto/datos.csv), con los valores del 1 al 10 (suma 55 y mediana 5.5). La descarga del instalador no está publicada; la validación del piloto en Windows sigue pendiente.
 3. **Comprueba tu instalación.** Abre Codex local en Windows y copia uno a uno los [seis prompts de verificación y validación](prompts-de-validacion.md). La prueba MCP cuenta solo si se ejecuta la herramienta y devuelve el resultado esperado. Dashboard App y Prospectiva App se comprueban por separado.
-4. **Prueba con un CSV ficticio.** Guarda [este archivo de ejemplo](../ejemplos/prueba.csv) en la carpeta aprobada para el proyecto. Pide a Codex que invoque `resumen_csv` del MCP sobre la columna `valor`, usando la ubicación relativa al área de datos configurada para el piloto. No sustituyas la llamada con una cuenta en el chat. Debe mostrar **4 filas**, **suma 32** y **mediana 8**.
+4. **Prueba con un CSV ficticio.** Abre [`prueba.csv`](../ejemplos/prueba.csv) y pulsa **Download raw file** para descargarlo. Guarda una copia con el nombre `datos.csv` en la carpeta de entrada que quedó configurada al instalar el MCP, no en la carpeta del proyecto. No cambies el encabezado `valor`. Si ya existe un `datos.csv` en esa carpeta, no lo sobrescribas: pide a tu consultor que te ayude a preparar la prueba.
+
+   **Prompt para Codex:** «Invoca `resumen_csv` del servidor `mcp-r-local` sin argumentos. Muéstrame el número de filas, la suma y la mediana que devolvió la herramienta. Si no puedes invocarla, dime qué error aparece. No sustituyas la llamada con un cálculo en el chat».
+
+   **Resultado esperado con este ejemplo:** 4 filas, suma 32 y mediana 8. Si ves 10 filas, suma 55 y mediana 5.5, comprueba si se leyó el CSV incluido en el ZIP en lugar de esta muestra.
+
+
 5. **Prepara los paquetes de Statistics App.** Elige tu caso en [Instalar paquetes de R](instalar-paquetes-statistics-app.md). Aprueba solo los paquetes que falten y comprueba la instalación con el ejemplo de la guía. Después elige un [prompt de trabajo](prompts-de-uso.md) para hacer el análisis.
 6. **Si algo falla.** Anota qué paso seguiste y el mensaje exacto, sin incluir datos sensibles. [Pide apoyo a Ernesto MC Flores](../README.md#contacto).
 
