@@ -1,0 +1,8 @@
+MCP R Local · edición CRAN 0.2.1 · Inicio
+
+Primera prueba: piloto interno. Necesitas Windows x64, R 4.6.1 de 64 bits y Codex local. Puedes dejar RStudio cerrado.
+1. Obtén el ZIP y el checksum del canal indicado por tu equipo de soporte. Extrae todo en una carpeta local. El paquete está sin firma. Si Windows lo bloquea, consulta a TI y conserva las protecciones.
+2. En esa carpeta abre PowerShell y ejecuta .\Instalar.ps1. Confirma si deseas obtener los paquetes oficiales de CRAN. Los análisis posteriores funcionan con la biblioteca local. Elige una carpeta privada para las copias de entrada.
+3. Abre una conversación nueva en Codex local. Pide «Invoca prueba_r del servidor mcp-r-local y dame la suma y la mediana». Abre el detalle de la llamada: debe aparecer ese servidor y esa herramienta. Resultado: suma 55 y mediana 5.5.
+4. Para el CSV, copia el ejemplo datos.csv en tu entrada vacía. Pide «Invoca resumen_csv de mcp-r-local». Usa solo datos ficticios en esta prueba. Los agregados que recibe Codex pueden llegar al modelo.
+Un aviso de versión es opcional. Ante un fallo, anota el paso y contacta a tu equipo de soporte. No compartas datos, credenciales ni registros de Codex.
