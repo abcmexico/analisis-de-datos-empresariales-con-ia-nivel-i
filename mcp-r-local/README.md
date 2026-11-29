@@ -66,12 +66,73 @@ No ejecutes el servidor directamente desde la página de GitHub. Debe existir co
 ### 4. Comprueba los requisitos
 
 ```powershell
+git --version
 node --version
 npm --version
 Rscript --version
 ```
 
-Si alguno de esos comandos no funciona, instala Node.js LTS o R y vuelve a abrir PowerShell.
+Si alguno de los comandos no funciona, instala el componente correspondiente siguiendo estas instrucciones.
+
+#### Git no está instalado
+
+Git solo es necesario si vas a clonar el repositorio. Descarga **Git for Windows** desde:
+
+<https://git-scm.com/download/win>
+
+Durante la instalación puedes conservar las opciones predeterminadas. Después cierra y vuelve a abrir PowerShell, y comprueba:
+
+```powershell
+git --version
+```
+
+Si descargaste el ZIP en lugar de clonar el repositorio, Git no es necesario para continuar.
+
+#### Node.js o npm no están instalados
+
+1. Abre <https://nodejs.org/en/download>.
+2. Descarga la versión **LTS para Windows**.
+3. Ejecuta el instalador con las opciones predeterminadas.
+4. Cierra y vuelve a abrir PowerShell.
+5. Comprueba:
+
+```powershell
+node --version
+npm --version
+```
+
+#### R o Rscript no están instalados
+
+1. Abre <https://cran.r-project.org/bin/windows/base/>.
+2. Descarga el instalador de R para Windows.
+3. Instálalo con las opciones predeterminadas.
+4. Cierra y vuelve a abrir PowerShell.
+5. Comprueba:
+
+```powershell
+Rscript --version
+```
+
+Si R está instalado pero `Rscript` no se reconoce, agrega al PATH la carpeta `bin` de R. La ruta suele ser similar a:
+
+```text
+C:\Program Files\R\R-4.6.1\bin\x64
+```
+
+Para agregarla temporalmente durante la sesión actual de PowerShell:
+
+```powershell
+$env:Path += ';C:\Program Files\R\R-4.6.1\bin\x64'
+Rscript --version
+```
+
+Si la versión instalada no es `R-4.6.1`, sustituye ese segmento por el nombre real de la carpeta instalada. Para dejarlo permanente, solicita apoyo a TI o utiliza la configuración de **Variables de entorno** de Windows.
+
+#### Codex local no está disponible
+
+El MCP requiere un cliente local compatible con MCP. Instala o habilita Codex local desde el canal autorizado por tu organización. Después reinicia Codex para que lea la configuración del servidor.
+
+Cuando todos los comandos funcionen, vuelve a ejecutar `Instalar.ps1`.
 
 ### 5. Ejecuta el instalador
 
