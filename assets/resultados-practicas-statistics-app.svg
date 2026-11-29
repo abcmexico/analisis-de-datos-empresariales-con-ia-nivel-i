@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1300" viewBox="0 0 1200 1300" role="img" aria-labelledby="t d"><title id="t">Resultados de referencia: Statistics App</title><desc id="d">Veintidós miniaturas numeradas con ejemplos ficticios de importación, preparación, visualización, estadística y aplicaciones. Los resultados completos también aparecen en el catálogo.</desc>
+<rect x="0" y="0" width="1200" height="1300" rx="0" fill="#eef4f6" stroke="none"/>
+<rect x="0" y="0" width="1200" height="133" rx="0" fill="#102e40" stroke="none"/>
+<text x="39" y="46" fill="#95d9d0" font-family="system-ui, sans-serif" font-size="17" font-weight="700">STATISTICS APP  /  REFERENCIAS VISUALES</text>
+<text x="39" y="87" fill="#fff" font-family="system-ui, sans-serif" font-size="38" font-weight="700">Qué debería devolver cada ejercicio</text>
+<text x="40" y="113" fill="#d1e6ea" font-family="system-ui, sans-serif" font-size="15" font-weight="400">22 demostraciones con datos ficticios · Material original, no capturas de los videos</text>
+<rect x="34" y="151" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="49" y="163" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="57" y="180" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">01</text>
+<text x="49" y="206" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Importar Excel y CSV</text>
+<text x="49" y="268" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">3</text>
+<text x="49" y="291" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">filas</text>
+<rect x="208" y="245" width="79" height="44" rx="4" fill="#fff" stroke="#d6e3e8"/>
+<rect x="208" y="245" width="79" height="9" rx="3" fill="#d9f1ef" stroke="none"/>
+<path d="M215,263 L281,263" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="217" y="261" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">10</text>
+<path d="M215,273 L281,273" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="217" y="271" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">20</text>
+<path d="M215,283 L281,283" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="217" y="281" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">NA</text>
+<rect x="320" y="151" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="335" y="163" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="343" y="180" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">02</text>
+<text x="335" y="206" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Limpiar y seleccionar con dplyr</text>
+<text x="335" y="268" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">200</text>
+<text x="335" y="291" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">ventas filtradas</text>
+<rect x="494" y="258.0" width="12" height="24.0" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="512" y="246.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M492,285 L530,285" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="606" y="151" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="621" y="163" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="629" y="180" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">03</text>
+<text x="621" y="206" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Datos faltantes y duplicados</text>
+<text x="621" y="268" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">1 + 1</text>
+<text x="621" y="291" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">faltante · duplicado</text>
+<rect x="780" y="245" width="79" height="44" rx="4" fill="#fff" stroke="#d6e3e8"/>
+<rect x="780" y="245" width="79" height="9" rx="3" fill="#d9f1ef" stroke="none"/>
+<path d="M787,263 L853,263" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="789" y="261" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">ID 02 · NA</text>
+<path d="M787,273 L853,273" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="789" y="271" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">ID 03 · repetido</text>
+<rect x="892" y="151" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="907" y="163" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="915" y="180" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">04</text>
+<text x="907" y="206" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Pivotar y separar columnas</text>
+<text x="907" y="268" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">4 → 2</text>
+<text x="907" y="291" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">filas · largo → ancho</text>
+<rect x="1066" y="245" width="79" height="44" rx="4" fill="#fff" stroke="#d6e3e8"/>
+<rect x="1066" y="245" width="79" height="9" rx="3" fill="#d9f1ef" stroke="none"/>
+<path d="M1073,263 L1139,263" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="1075" y="261" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">Norte Ene · 15</text>
+<path d="M1073,273 L1139,273" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="1075" y="271" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">Norte Feb · 20</text>
+<path d="M1073,283 L1139,283" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="1075" y="281" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">Sur Ene · 12</text>
+<rect x="34" y="334" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="49" y="346" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="57" y="363" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">05</text>
+<text x="49" y="389" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Fechas, turnos y series</text>
+<text x="49" y="451" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">110</text>
+<text x="49" y="474" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">piezas en día 3</text>
+<path d="M208,464.0 L231,449.0" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M231,449.0 L254,434.0" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="208" cy="464.0" r="3" fill="#006d73"/>
+<circle cx="231" cy="449.0" r="3" fill="#006d73"/>
+<circle cx="254" cy="434.0" r="3" fill="#006d73"/>
+<rect x="320" y="334" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="335" y="346" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="343" y="363" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">06</text>
+<text x="335" y="389" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Limpiar textos y SKU</text>
+<text x="335" y="451" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">2</text>
+<text x="335" y="474" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">SKU distintos</text>
+<rect x="494" y="428" width="79" height="44" rx="4" fill="#fff" stroke="#d6e3e8"/>
+<rect x="494" y="428" width="79" height="9" rx="3" fill="#d9f1ef" stroke="none"/>
+<path d="M501,446 L567,446" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="503" y="444" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">sku-01 → SKU-01</text>
+<path d="M501,456 L567,456" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="503" y="454" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">SKU-01 → SKU-01</text>
+<path d="M501,466 L567,466" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="503" y="464" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">sku-02 → SKU-02</text>
+<rect x="606" y="334" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="621" y="346" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="629" y="363" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">07</text>
+<text x="621" y="389" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Factores y niveles de prioridad</text>
+<text x="621" y="451" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">10</text>
+<text x="621" y="474" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">tickets</text>
+<rect x="780" y="450.6" width="12" height="14.4" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="798" y="443.4" width="12" height="21.6" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="816" y="429.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M778,468 L834,468" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="892" y="334" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="907" y="346" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="915" y="363" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">08</text>
+<text x="907" y="389" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Estadística descriptiva por</text>
+<text x="907" y="406" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">grupo</text>
+<text x="907" y="451" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">20 / 10</text>
+<text x="907" y="474" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">media A / media B</text>
+<rect x="1066" y="429.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<rect x="1084" y="447.0" width="12" height="18.0" rx="2" fill="#74a9ab" stroke="none"/>
+<path d="M1064,468 L1102,468" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="34" y="517" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="49" y="529" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="57" y="546" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">09</text>
+<text x="49" y="572" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Barras, histogramas y cajas</text>
+<text x="49" y="634" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">300</text>
+<text x="49" y="657" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">piezas en tres turnos</text>
+<rect x="208" y="624.0" width="12" height="24.0" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="226" y="618.0" width="12" height="30.0" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="244" y="612.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M206,651 L262,651" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="320" y="517" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="335" y="529" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="343" y="546" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">10</text>
+<text x="335" y="572" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Mapas de calor por turno y hora</text>
+<text x="335" y="634" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">9%</text>
+<text x="335" y="657" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">máximo · Tarde 2</text>
+<rect x="494" y="611" width="22" height="20" rx="3" fill="#d9f1ef" stroke="none"/>
+<text x="499" y="625" fill="#17384b" font-family="system-ui, sans-serif" font-size="9" font-weight="700">2</text>
+<rect x="519" y="611" width="22" height="20" rx="3" fill="#d9f1ef" stroke="none"/>
+<text x="524" y="625" fill="#17384b" font-family="system-ui, sans-serif" font-size="9" font-weight="700">3</text>
+<rect x="544" y="611" width="22" height="20" rx="3" fill="#d9f1ef" stroke="none"/>
+<text x="549" y="625" fill="#17384b" font-family="system-ui, sans-serif" font-size="9" font-weight="700">2</text>
+<rect x="494" y="633" width="22" height="20" rx="3" fill="#d9f1ef" stroke="none"/>
+<text x="499" y="647" fill="#17384b" font-family="system-ui, sans-serif" font-size="9" font-weight="700">4</text>
+<rect x="519" y="633" width="22" height="20" rx="3" fill="#006d73" stroke="none"/>
+<text x="524" y="647" fill="#fff" font-family="system-ui, sans-serif" font-size="9" font-weight="700">9</text>
+<rect x="544" y="633" width="22" height="20" rx="3" fill="#d9f1ef" stroke="none"/>
+<text x="549" y="647" fill="#17384b" font-family="system-ui, sans-serif" font-size="9" font-weight="700">5</text>
+<rect x="606" y="517" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="621" y="529" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="629" y="546" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">11</text>
+<text x="621" y="572" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Anotaciones, barras de error y</text>
+<text x="621" y="589" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">lollipop</text>
+<text x="621" y="634" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">30</text>
+<text x="621" y="657" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">min · intervalo 28–32</text>
+<path d="M780,642 L858,642" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<path d="M798,640 L798,645" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<path d="M845,640 L845,645" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<path d="M811,631 L834,631" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M811,627 L811,635" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M834,627 L834,635" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="822" cy="631" r="3" fill="#006d73"/>
+<rect x="892" y="517" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="907" y="529" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="915" y="546" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">12</text>
+<text x="907" y="572" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Animar datos temporales</text>
+<text x="907" y="634" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">80 → 110</text>
+<text x="907" y="657" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">piezas · inicio a fin</text>
+<path d="M1066,647.0 L1089,632.0" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M1089,632.0 L1112,617.0" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="1066" cy="647.0" r="3" fill="#006d73"/>
+<circle cx="1089" cy="632.0" r="3" fill="#006d73"/>
+<circle cx="1112" cy="617.0" r="3" fill="#006d73"/>
+<rect x="34" y="700" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="49" y="712" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="57" y="729" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">13</text>
+<text x="49" y="755" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Prueba t pareada</text>
+<text x="49" y="817" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">2 min</text>
+<text x="49" y="840" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">reducción media</text>
+<path d="M213,807 L213,811" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="213" cy="807" r="2" fill="#466175"/>
+<circle cx="213" cy="811" r="2" fill="#006d73"/>
+<path d="M233,803 L233,805" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="233" cy="803" r="2" fill="#466175"/>
+<circle cx="233" cy="805" r="2" fill="#006d73"/>
+<path d="M253,805 L253,811" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="253" cy="805" r="2" fill="#466175"/>
+<circle cx="253" cy="811" r="2" fill="#006d73"/>
+<path d="M273,801 L273,805" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="273" cy="801" r="2" fill="#466175"/>
+<circle cx="273" cy="805" r="2" fill="#006d73"/>
+<rect x="320" y="700" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="335" y="712" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="343" y="729" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">14</text>
+<text x="335" y="755" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">ANOVA: comparar tres grupos</text>
+<text x="335" y="817" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">3</text>
+<text x="335" y="840" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">grupos comparados</text>
+<rect x="494" y="807.8571428571429" width="12" height="23.142857142857142" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="512" y="802.7142857142857" width="12" height="28.285714285714285" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="530" y="795.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M492,834 L548,834" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="606" y="700" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="621" y="712" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="629" y="729" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">15</text>
+<text x="621" y="755" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Chi-cuadrado y tablas de</text>
+<text x="621" y="772" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">atributos</text>
+<text x="621" y="817" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">40</text>
+<text x="621" y="840" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">observaciones totales</text>
+<rect x="780" y="794" width="79" height="44" rx="4" fill="#fff" stroke="#d6e3e8"/>
+<rect x="780" y="794" width="79" height="9" rx="3" fill="#d9f1ef" stroke="none"/>
+<path d="M787,812 L853,812" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="789" y="810" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">A: 12 | 8</text>
+<path d="M787,822 L853,822" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="789" y="820" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">B: 8 | 12</text>
+<rect x="892" y="700" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="907" y="712" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="915" y="729" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">16</text>
+<text x="907" y="755" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Regresión lineal simple y</text>
+<text x="907" y="772" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">múltiple</text>
+<text x="907" y="817" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">17</text>
+<text x="907" y="840" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">valor predicho en x=5</text>
+<path d="M1066,830.0 L1089,822.5" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M1089,822.5 L1112,815.0" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M1112,815.0 L1135,807.5" stroke="#006d73" stroke-width="2" fill="none"/>
+<path d="M1135,807.5 L1158,800.0" stroke="#006d73" stroke-width="2" fill="none"/>
+<circle cx="1066" cy="830.0" r="3" fill="#006d73"/>
+<circle cx="1089" cy="822.5" r="3" fill="#006d73"/>
+<circle cx="1112" cy="815.0" r="3" fill="#006d73"/>
+<circle cx="1135" cy="807.5" r="3" fill="#006d73"/>
+<circle cx="1158" cy="800.0" r="3" fill="#006d73"/>
+<rect x="34" y="883" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="49" y="895" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="57" y="912" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">17</text>
+<text x="49" y="938" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Regresión logística y confusión</text>
+<text x="49" y="1000" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">25 / 75%</text>
+<text x="49" y="1023" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">probabilidad A / B</text>
+<rect x="208" y="1002.0" width="12" height="12.0" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="226" y="978.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M206,1017 L244,1017" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="320" y="883" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="335" y="895" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="343" y="912" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">18</text>
+<text x="335" y="938" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Graficar ubicaciones con sf</text>
+<text x="335" y="1000" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">3</text>
+<text x="335" y="1023" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">ubicaciones sintéticas</text>
+<rect x="494" y="977" width="76" height="44" rx="5" fill="#f0f5f7" stroke="#d6e3e8"/>
+<circle cx="506" cy="1010" r="4" fill="#006d73"/>
+<circle cx="541" cy="989" r="4" fill="#006d73"/>
+<circle cx="556" cy="1005" r="4" fill="#006d73"/>
+<rect x="606" y="883" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="621" y="895" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="629" y="912" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">19</text>
+<text x="621" y="938" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Tablas ejecutivas con gt</text>
+<text x="621" y="1000" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">100%</text>
+<text x="621" y="1023" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">avance de la última fila</text>
+<rect x="780" y="985.2" width="12" height="28.8" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="798" y="981.6" width="12" height="32.4" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="816" y="978.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M778,1017 L834,1017" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="892" y="883" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="907" y="895" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="915" y="912" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">20</text>
+<text x="907" y="938" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">App local y filtros con Shiny</text>
+<text x="907" y="1000" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">120</text>
+<text x="907" y="1023" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">piezas · filtro B</text>
+<rect x="1066" y="990.0" width="12" height="24.0" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="1084" y="978.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M1064,1017 L1102,1017" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="34" y="1066" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="49" y="1078" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="57" y="1095" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">21</text>
+<text x="49" y="1121" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Dashboard App: reportes y</text>
+<text x="49" y="1138" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">tableros</text>
+<text x="49" y="1183" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">75</text>
+<text x="49" y="1206" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">unidades en el HTML</text>
+<rect x="208" y="1173.0" width="12" height="24.0" rx="2" fill="#74a9ab" stroke="none"/>
+<rect x="226" y="1161.0" width="12" height="36.0" rx="2" fill="#006d73" stroke="none"/>
+<path d="M206,1200 L244,1200" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<rect x="320" y="1066" width="274" height="170" rx="12" fill="#fff" stroke="#d6e3e8"/>
+<rect x="335" y="1078" width="37" height="25" rx="6" fill="#d9f1ef" stroke="none"/>
+<text x="343" y="1095" fill="#006d73" font-family="system-ui, sans-serif" font-size="12" font-weight="700">22</text>
+<text x="335" y="1121" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Apoyo con IA: sesión aislada y</text>
+<text x="335" y="1138" fill="#17384b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">revisión</text>
+<text x="335" y="1183" fill="#006d73" font-family="system-ui, sans-serif" font-size="25" font-weight="700">0</text>
+<text x="335" y="1206" fill="#466175" font-family="system-ui, sans-serif" font-size="11" font-weight="500">solicitudes externas</text>
+<rect x="494" y="1160" width="79" height="44" rx="4" fill="#fff" stroke="#d6e3e8"/>
+<rect x="494" y="1160" width="79" height="9" rx="3" fill="#d9f1ef" stroke="none"/>
+<path d="M501,1178 L567,1178" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="503" y="1176" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">chattr cargado</text>
+<path d="M501,1188 L567,1188" stroke="#d6e3e8" stroke-width="1" fill="none"/>
+<text x="503" y="1186" fill="#466175" font-family="system-ui, sans-serif" font-size="7" font-weight="500">red: no usada</text>
+<text x="39" y="1271" fill="#466175" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Verifica la cifra, el archivo de salida y si la prueba realmente se ejecutó en tu proyecto.</text>
+</svg>
