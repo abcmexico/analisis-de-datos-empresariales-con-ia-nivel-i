@@ -6,7 +6,9 @@ Acompaño a equipos de operaciones a convertir sus datos en decisiones que pueda
 - **Dashboard App:** dar seguimiento a indicadores y comunicar hallazgos.
 - **Prospectiva App:** comparar escenarios antes de decidir qué cambiar.
 
-La implementación es guiada. En una primera sesión revisamos qué decisión quieres tomar y elegimos un caso para tu equipo. El material de instalación y trabajo se entrega por separado a los participantes.
+La implementación es guiada. En una primera sesión revisamos qué decisión quieres tomar y elegimos un caso para tu equipo. El instalador del piloto se entrega por separado a los participantes.
+
+[Material para usuarios: guía de inicio, validación y prompts](docs/guia-de-inicio.md)
 
 ## Contacto
 
