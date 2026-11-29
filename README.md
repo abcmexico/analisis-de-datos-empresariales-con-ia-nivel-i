@@ -15,8 +15,6 @@ MCP R Local está diseñado para ejecutar cálculos de R en Windows con Codex en
 
 El instalador se entrega por separado. Este repositorio público contiene la guía de usuario, no el ZIP, el código fuente ni el manual de soporte del consultor.
 
-[Volver al catálogo público](https://github.com/abcmexico/recursos)
-
 ## Contacto
 
 - **Correo:** [eflores@ernesto-mc-flores.com](mailto:eflores@ernesto-mc-flores.com)
