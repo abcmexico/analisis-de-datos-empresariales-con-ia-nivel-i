@@ -2,6 +2,8 @@
 
 Ejemplos para trabajar con archivos Excel o CSV aprobados, hacer un análisis y comprobar el resultado. Para empezar, consulta la [guía de inicio](guia-de-inicio.md).
 
+**¿Te faltan paquetes de Statistics App?** Primero usa los [prompts para elegir, instalar y probar paquetes de R](instalar-paquetes-statistics-app.md). Esta página es para hacer el análisis una vez preparado el proyecto.
+
 ## Cómo usar los prompts
 
 Copia la regla común y después un prompt. Sustituye los valores entre corchetes. Si una palabra no te queda clara, pídele a Codex que te la explique con tu ejemplo. Los paquetes de abajo son candidatos, no una lista obligatoria ni una instalación ejecutada.
