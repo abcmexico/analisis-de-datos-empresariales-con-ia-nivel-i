@@ -10,6 +10,8 @@ La implementación es guiada. En una primera sesión revisamos qué decisión qu
 
 [Guía y archivos para el usuario](docs/guia-de-inicio.md) · [Catálogo de paquetes de Statistics App](docs/instalar-paquetes-statistics-app.md)
 
+[Casos adicionales inspirados en R Programming 101: prompts y ejemplos visuales](docs/rprogramming101.md)
+
 ## Propuesta de valor
 
 Tu equipo empieza con una decisión de operación y un archivo de datos que tenga permiso de usar. En el piloto aprende a comprobar la calidad del dato, repetir el análisis, explicar un hallazgo y comparar alternativas. Empezamos con Excel o CSV. Cualquier integración con un ERP se evalúa por separado.
