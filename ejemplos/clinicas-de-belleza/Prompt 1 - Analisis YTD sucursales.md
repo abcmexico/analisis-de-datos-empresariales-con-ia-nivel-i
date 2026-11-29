@@ -1,5 +1,9 @@
 # Prompt 1 — Análisis YTD de clínicas de belleza
 
+## Caso de negocio
+
+Eres el dueño de una cadena de clínicas de belleza. Necesitas entender el desempeño de tus sucursales, productos y servicios para identificar dónde estás creciendo, qué clínicas requieren atención y qué oportunidades pueden mejorar los ingresos. Esperas un análisis ejecutivo que puedas utilizar para tomar decisiones de negocio.
+
 Usando el MCP de RStudio, carga el archivo de datos desde esta URL pública de GitHub:
 
 `https://github.com/abcmexico/mcp-analisis-de-datos/blob/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx`
@@ -8,7 +12,7 @@ Si el enlace no puede ser leído directamente, utiliza la URL raw equivalente:
 
 `https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx`
 
-Carga la información en una variable y analiza el desempeño YTD de las sucursales de una cadena ficticia de clínicas de belleza. Los datos son mock y se utilizan para demostración y promoción.
+Carga la información en una variable y analiza el desempeño YTD de las sucursales.
 
 Ejecuta todo el análisis mediante RStudio MCP. El código debe aparecer visiblemente en la consola de RStudio usando `rstudioapi::sendToConsole(..., execute = TRUE, echo = TRUE)`. Muestra inicio, progreso, advertencias, errores y finalización.
 
@@ -47,6 +51,3 @@ Adapta las unidades a los datos disponibles, como pesos, piezas, servicios o pac
 
 Antes de entregar el HTML verifica datos, totales, periodo YTD, escalas, etiquetas, leyendas y renderizado. Asegúrate de que no haya gráficas truncadas, franjas blancas ni elementos ocultos. Entrega el HTML terminado y un enlace descargable verificable.
 
-## Caso de negocio
-
-El dueño de una cadena ficticia de clínicas de belleza quiere entender el desempeño de sus sucursales, productos y servicios. Busca identificar dónde está creciendo, qué clínicas requieren atención y qué oportunidades puede aprovechar para mejorar los ingresos. Todos los datos son simulados para una demostración; en un caso real se solicitaría al usuario confirmar definiciones, periodo, metas y supuestos.

@@ -1,6 +1,12 @@
 # Ejemplo MCP — Clínicas de belleza
 
-Este ejemplo contiene datos mock y prompts reutilizables para demostrar análisis ejecutivo de una cadena ficticia de clínicas de belleza.
+Este paquete contiene un archivo de ventas y prompts reutilizables para apoyar decisiones de negocio de una cadena de clínicas de belleza.
+
+## Caso de negocio
+
+El dueño de una cadena de clínicas de belleza necesita entender el desempeño de sus sucursales, identificar oportunidades de crecimiento y decidir dónde concentrar su atención. Primero quiere conocer el desempeño YTD de sus clínicas, productos y servicios. Después necesita validar la calidad del reporte antes de utilizarlo. Finalmente quiere evaluar si debe cerrar exactamente tres clínicas o si existe una alternativa mejor para optimizar toda la red.
+
+Los prompts están redactados para trabajar como si el usuario fuera el dueño y el caso fuera real. La nota sobre datos simulados aparece únicamente en la sección técnica de este README; no forma parte de las instrucciones de decisión de los prompts.
 
 ## Archivo de datos
 
@@ -14,6 +20,16 @@ https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/
 
 - `Prompt 1 - Analisis YTD sucursales.md`: análisis YTD de sucursales, productos y servicios.
 - `Prompt 2 - Analisis del HTML.md`: revisión ejecutiva y control de calidad del HTML.
+- `Prompt 3 - Cierre de 3 clinicas.md`: evaluación del cierre de exactamente tres clínicas.
+- `Prompt 4 - Optimización de la red.md`: evaluación abierta de alternativas para mantener, intervenir, reubicar o cerrar clínicas.
+
+## Cómo utilizar los prompts
+
+1. Ejecuta el Prompt 1 con el Excel para generar el primer reporte ejecutivo HTML.
+2. Entrega el HTML y, cuando sea posible, el Excel al Prompt 2 para verificar cifras, conclusiones y visualizaciones.
+3. Si la decisión del dueño es cerrar exactamente tres clínicas, utiliza el Prompt 3.
+4. Si el dueño quiere comparar todas las alternativas antes de decidir, utiliza el Prompt 4.
+5. En los prompts de decisión, valida los supuestos de costos, capacidad, migración de pacientes, margen y ubicación antes de tomar una decisión real.
 - `Prompt 3 - Cierre de 3 clinicas.md`: evaluación del cierre de exactamente tres clínicas.
 - `Prompt 4 - Optimizacion de la red.md`: evaluación abierta de alternativas para optimizar la red.
 

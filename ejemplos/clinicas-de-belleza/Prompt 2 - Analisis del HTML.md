@@ -1,12 +1,14 @@
 # Prompt 2 — Revisión ejecutiva del HTML generado
 
+## Caso de negocio
+
+Eres el dueño de una cadena de clínicas de belleza. Recibiste un reporte ejecutivo sobre el desempeño de tus sucursales y necesitas saber si puedes utilizarlo para tomar decisiones. Quieres evitar conclusiones incorrectas y asegurarte de que las cifras, gráficas y recomendaciones sean confiables.
+
 Recibirás el HTML generado por el Prompt 1 y, cuando esté disponible, el archivo de datos original desde:
 
 `https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx`
 
 Revisa el reporte como consultor de negocio y como auditor de calidad analítica.
-
-Los datos representan una cadena ficticia de clínicas de belleza y son mock para demostración y promoción.
 
 Verifica:
 
@@ -30,6 +32,3 @@ Entrega:
 
 Si falta información para validar una conclusión, decláralo explícitamente y solicita el dato faltante. No inventes validaciones.
 
-## Caso de negocio
-
-El dueño de una cadena ficticia de clínicas de belleza recibió un reporte ejecutivo y necesita saber si puede utilizarlo para tomar decisiones. El objetivo de esta revisión es protegerlo de conclusiones incorrectas y mejorar la calidad del reporte antes de usarlo en una demo o presentación.
