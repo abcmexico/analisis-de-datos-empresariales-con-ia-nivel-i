@@ -1,4 +1,4 @@
-# Análisis de datos empresariales con Inteligencia Artificial
+# Análisis de datos empresariales con Inteligencia Artificial - Nivel I
 
 Convierte datos empresariales en preguntas, análisis y visualizaciones reproducibles para apoyar decisiones.
 
