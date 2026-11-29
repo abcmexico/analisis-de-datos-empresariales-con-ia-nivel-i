@@ -16,6 +16,12 @@ URL raw para cargar directamente desde el MCP:
 https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx
 ```
 
+También está disponible la versión CSV con el mismo nombre base:
+
+```text
+https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.csv
+```
+
 ## Prompts
 
 - `Prompt 1 - Analisis YTD sucursales.md`: análisis YTD de sucursales, productos y servicios.
