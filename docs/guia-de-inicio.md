@@ -6,7 +6,7 @@ Esta guía acompaña la implementación de **MCP - Análisis de Datos**. La prim
 2. **Recibe el paquete del piloto.** Si tu consultor ya te entregó el instalador, usa la guía incluida con ese paquete y conserva las protecciones de Windows. La descarga del instalador no está publicada aquí.
 3. **Comprueba tu instalación.** Abre Codex local en Windows y copia uno a uno los [seis prompts de verificación y validación](prompts-de-validacion.md). La prueba MCP cuenta solo si se ejecuta la herramienta y devuelve el resultado esperado. Dashboard App y Prospectiva App se comprueban por separado.
 4. **Prueba con un CSV ficticio.** Guarda [este archivo de ejemplo](../ejemplos/prueba.csv) en la carpeta aprobada para el proyecto. Pide a Codex que invoque `resumen_csv` del MCP sobre la columna `valor`, usando la ubicación relativa al área de datos configurada para el piloto. No sustituyas la llamada con una cuenta en el chat. Debe mostrar **4 filas**, **suma 32** y **mediana 8**.
-5. **Haz tu primer análisis.** Escoge un [prompt de trabajo](prompts-de-uso.md). Puedes cambiar el archivo y repetirlo sin tocar el original.
+5. **Prepara los paquetes de Statistics App.** Elige tu caso en [Instalar paquetes de R](instalar-paquetes-statistics-app.md). Aprueba solo los paquetes que falten y comprueba la instalación con el ejemplo de la guía. Después elige un [prompt de trabajo](prompts-de-uso.md) para hacer el análisis.
 6. **Si algo falla.** Anota qué paso seguiste y el mensaje exacto, sin incluir datos sensibles. [Pide apoyo a Ernesto MC Flores](../README.md#contacto).
 
 La ejecución local no garantiza que todo permanezca en la computadora. Usa en Codex únicamente datos y resultados autorizados para ese entorno.
