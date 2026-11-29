@@ -8,7 +8,7 @@ Acompaño a equipos de operaciones a convertir sus datos en decisiones que pueda
 
 La implementación es guiada. En una primera sesión revisamos qué decisión quieres tomar y elegimos un caso para tu equipo. El instalador del piloto se entrega por separado a los participantes.
 
-[Material para usuarios: guía de inicio, validación y prompts](docs/guia-de-inicio.md)
+[Guía y archivos para el usuario](docs/guia-de-inicio.md) · [Catálogo de paquetes de Statistics App](docs/instalar-paquetes-statistics-app.md)
 
 ## Contacto
 
