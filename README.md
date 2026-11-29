@@ -11,6 +11,7 @@ La implementación es guiada. En una primera sesión revisamos qué decisión qu
 ## Contacto
 
 - **Correo:** [eflores@ernesto-mc-flores.com](mailto:eflores@ernesto-mc-flores.com)
+- **LinkedIn:** [Ernesto MC Flores](https://www.linkedin.com/in/netoflores/)
 - **Celular:** [+52 (56) 5626-7615](tel:+525656267615)
 - **[Agenda una sesión gratuita 1:1](https://api.leadconnectorhq.com/widget/bookings/ernesto-mc-flores-inteligente)**
 
