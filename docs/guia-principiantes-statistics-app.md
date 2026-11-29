@@ -3,35 +3,26 @@
 Esta guía se puede seguir aunque nunca hayas trabajado con R. Cada ficha explica cuándo usar la herramienta, cómo practicar con datos inventados y qué debería salir. Si un nombre como `dplyr` no te resulta familiar, piensa en él como un conjunto de funciones para una tarea. No necesitas instalar todos los paquetes de la guía.
 
 1. Abre los [casos prácticos y prompts de instalación](casos-practicos-statistics-app.md) y elige un número. Usa el **prompt A** para lo esencial o el **B** para incluir las opciones del caso.
-2. Lee la ficha del mismo número y ejecuta el ejemplo una vez verificada la instalación. Los ejemplos se ejecutan en el entorno de tu proyecto, no en la biblioteca del MCP.
+2. Lee la ficha del mismo número y, una vez verificada la instalación, copia el **Prompt para Codex** que aparece debajo de **Cómo practicar**. No necesitas escribir código. Abre en Codex la carpeta de tu proyecto y usa solo archivos ficticios. Si falta un paquete, vuelve al prompt de instalación; no autorices cambios a la biblioteca del MCP.
 3. Contrasta la salida con el resultado escrito y con la [galería de resultados esperados](../assets/resultados-practicas-statistics-app.svg). Si no coincide, verifica el dato antes de usarlo en una decisión.
 
 No se necesitan credenciales, cuentas de terceros ni datos reales para seguir las fichas. Los resultados son controles de práctica; no certifican una instalación en tu equipo.
 
 ## Índice
 
-- [01. Importar Excel y CSV](#practica-01)
-- [02. Limpiar y seleccionar con dplyr](#practica-02)
-- [03. Datos faltantes y duplicados](#practica-03)
-- [04. Pivotar y separar columnas](#practica-04)
-- [05. Fechas, turnos y series](#practica-05)
-- [06. Limpiar textos y SKU](#practica-06)
-- [07. Factores y niveles de prioridad](#practica-07)
-- [08. Estadística descriptiva por grupo](#practica-08)
-- [09. Barras, histogramas y cajas](#practica-09)
-- [10. Mapas de calor por turno y hora](#practica-10)
-- [11. Anotaciones, barras de error y lollipop](#practica-11)
-- [12. Animar datos temporales](#practica-12)
-- [13. Prueba t pareada](#practica-13)
-- [14. ANOVA: comparar tres grupos](#practica-14)
-- [15. Chi-cuadrado y tablas de atributos](#practica-15)
-- [16. Regresión lineal simple y múltiple](#practica-16)
-- [17. Regresión logística y confusión](#practica-17)
-- [18. Graficar ubicaciones con sf](#practica-18)
-- [19. Tablas ejecutivas con gt](#practica-19)
-- [20. App local y filtros con Shiny](#practica-20)
-- [21. Dashboard App: reportes y tableros](#practica-21)
-- [22. Apoyo con IA: sesión aislada y revisión](#practica-22)
+| Casos 01 a 11 | Casos 12 a 22 |
+| --- | --- |
+| [01. Importar Excel y CSV](#practica-01) | [12. Animar datos temporales](#practica-12) |
+| [02. Limpiar y seleccionar con dplyr](#practica-02) | [13. Prueba t pareada](#practica-13) |
+| [03. Datos faltantes y duplicados](#practica-03) | [14. ANOVA: comparar tres grupos](#practica-14) |
+| [04. Pivotar y separar columnas](#practica-04) | [15. Chi-cuadrado y tablas de atributos](#practica-15) |
+| [05. Fechas, turnos y series](#practica-05) | [16. Regresión lineal simple y múltiple](#practica-16) |
+| [06. Limpiar textos y SKU](#practica-06) | [17. Regresión logística y confusión](#practica-17) |
+| [07. Factores y niveles de prioridad](#practica-07) | [18. Graficar ubicaciones con sf](#practica-18) |
+| [08. Estadística descriptiva por grupo](#practica-08) | [19. Tablas ejecutivas con gt](#practica-19) |
+| [09. Barras, histogramas y cajas](#practica-09) | [20. App local y filtros con Shiny](#practica-20) |
+| [10. Mapas de calor por turno y hora](#practica-10) | [21. Dashboard App: reportes y tableros](#practica-21) |
+| [11. Anotaciones, barras de error y lollipop](#practica-11) | [22. Apoyo con IA: sesión aislada y revisión](#practica-22) |
 
 <a name="practica-01"></a>
 
@@ -39,11 +30,15 @@ No se necesitan credenciales, cuentas de terceros ni datos reales para seguir la
 
 **Cuándo usarlo.** Un archivo CSV es una tabla de texto; un Excel puede contener varias hojas. Importar significa leer esos datos en R, no cambiarlos. Empieza por contar filas y localizar celdas vacías.
 
-**Cómo practicar.** Abre el CSV de práctica, o guárdalo como Excel desde tu hoja de cálculo y usa el lector correspondiente. La tercera fila no tiene valor: es NA, no cero. [Descargar el CSV de práctica](../ejemplos/importacion-principiantes.csv). Si ejecutas el ejemplo desde otra carpeta, cambia la ruta del archivo.
+**Cómo practicar.** Abre el CSV de práctica, o guárdalo como Excel desde tu hoja de cálculo y usa el lector correspondiente. La tercera fila no tiene valor: es NA, no cero. [Descargar el CSV de práctica](../ejemplos/importacion-principiantes.csv). Descárgalo en la carpeta de tu proyecto antes de pegar el prompt.
 
-```r
-d <- readr::read_csv('ejemplos/importacion-principiantes.csv', show_col_types = FALSE)
-c(filas = nrow(d), validos = sum(!is.na(d$valor)), total = sum(d$valor, na.rm = TRUE))
+**Prompt para Codex**
+
+```text
+En mi proyecto, abre el archivo importacion-principiantes.csv que descargué. Si te doy una copia en
+Excel, abre esa en su lugar. Lee el archivo con el lector correspondiente, sin modificarlo. Dime
+cuántas filas hay, cuántos valores están completos, cuántos faltan y cuánto suman los valores
+completos. No conviertas la celda vacía en cero.
 ```
 
 **Comprueba.** 3 filas; 2 valores válidos; suma 30.
@@ -58,11 +53,12 @@ c(filas = nrow(d), validos = sum(!is.na(d$valor)), total = sum(d$valor, na.rm = 
 
 **Cómo practicar.** Conserva las ventas de 80 o más y marca sus estados. 50 queda fuera; 80 sí entra.
 
-```r
-d <- data.frame(venta = c(50,80,120), estado = c('p','c','c'))
-a <- dplyr::filter(d, venta >= 80)
-a <- dplyr::mutate(a, estado = ifelse(estado == 'c', 'cerrado', 'pendiente'))
-print(dplyr::select(a, venta, estado)); sum(a$venta)
+**Prompt para Codex**
+
+```text
+Crea una tabla ficticia con ventas de 50, 80 y 120. Marca la primera pendiente y las otras dos
+cerradas. Filtra las de al menos 80, muestra solo venta y estado, cuenta las filas y suma las
+ventas. Conserva la tabla original.
 ```
 
 **Comprueba.** 2 filas; suma de las ventas filtradas: 200.
@@ -77,9 +73,12 @@ print(dplyr::select(a, venta, estado)); sum(a$venta)
 
 **Cómo practicar.** Cuenta los faltantes antes de limpiar. Marca copias exactas con el ID y valídalas antes de borrar algo.
 
-```r
-d <- data.frame(id = c(1,2,3,2), cantidad = c(5,8,NA,8))
-c(faltantes = sum(is.na(d$cantidad)), duplicados = sum(duplicated(d)))
+**Prompt para Codex**
+
+```text
+Crea cuatro registros de práctica: ID 1 con cantidad 5, ID 2 con 8, ID 3 sin cantidad y otra copia
+exacta del ID 2 con 8. Señala el faltante y la fila repetida por separado. No borres ni rellenes
+nada. Explícame la diferencia entre un faltante y un cero.
 ```
 
 **Comprueba.** 1 faltante y 1 duplicado exacto identificados.
@@ -94,11 +93,12 @@ c(faltantes = sum(is.na(d$cantidad)), duplicados = sum(duplicated(d)))
 
 **Cómo practicar.** Identifica la combinación que distingue una fila. Si hay más de una fila por sucursal y mes, resuelve esa duplicación antes de volver al formato ancho.
 
-```r
-d <- data.frame(sucursal = c('NOR-01','SUR-02'), Ene = c(80,90), Feb = c(95,100))
-l <- tidyr::pivot_longer(d, c(Ene,Feb), names_to = 'mes', values_to = 'ventas')
-a <- tidyr::pivot_wider(l, names_from = mes, values_from = ventas)
-c(largo = nrow(l), ancho = nrow(a))
+**Prompt para Codex**
+
+```text
+Crea dos filas de ventas: Norte, enero 80 y febrero 95; Sur, enero 90 y febrero 100. Transforma la
+tabla para que cada fila represente una sucursal y un mes. Comprueba que no se repita esa
+combinación, vuelve al formato original y muestra ambos conteos de filas.
 ```
 
 **Comprueba.** 4 filas en largo y 2 filas al regresar a ancho.
@@ -113,9 +113,12 @@ c(largo = nrow(l), ancho = nrow(a))
 
 **Cómo practicar.** Ordena tres días consecutivos y comprueba el dato del último. No rellenes con cero un día no registrado.
 
-```r
-d <- data.frame(fecha = lubridate::ymd(c('2026-01-01','2026-01-02','2026-01-03')), piezas = c(80,95,110))
-print(ggplot2::ggplot(d, ggplot2::aes(fecha, piezas)) + ggplot2::geom_line() + ggplot2::geom_point())
+**Prompt para Codex**
+
+```text
+Crea tres registros ficticios con fechas del 1 al 3 de enero de 2026 y 80, 95 y 110 piezas. Trata
+las fechas como fechas, ordénalas y genera una gráfica de línea con puntos. Identifica el último
+valor y explica qué harías si faltara un día.
 ```
 
 **Comprueba.** 3 días en orden; último valor 110 piezas.
@@ -130,10 +133,12 @@ print(ggplot2::ggplot(d, ggplot2::aes(fecha, piezas)) + ggplot2::geom_line() + g
 
 **Cómo practicar.** Limpia los espacios y unifica a mayúsculas; compara los códigos antes de contar productos.
 
-```r
-original <- c(' sku-01 ', 'SKU-01', 'sku-02')
-normal <- stringr::str_to_upper(stringr::str_squish(original))
-print(data.frame(original, normal)); length(unique(normal))
+**Prompt para Codex**
+
+```text
+Normaliza estos SKU ficticios sin modificar su columna original: « sku-01 », «SKU-01» y «sku-02».
+Quita espacios sobrantes, pasa los códigos a mayúsculas y muestra la comparación junto con el número
+de códigos distintos.
 ```
 
 **Comprueba.** 3 registros con 2 SKU distintos.
@@ -148,11 +153,12 @@ print(data.frame(original, normal)); length(unique(normal))
 
 **Cómo practicar.** Fija el orden y revisa las etiquetas del gráfico, sin alterar el número de tickets.
 
-```r
-d <- data.frame(prioridad = c('Normal','Crítica','Alta'), tickets = c(5,2,3))
-d$prioridad <- forcats::fct_relevel(d$prioridad, 'Crítica','Alta','Normal')
-print(ggplot2::ggplot(d, ggplot2::aes(prioridad, tickets)) + ggplot2::geom_col())
-sum(d$tickets)
+**Prompt para Codex**
+
+```text
+Genera una gráfica de barras con 2 tickets de prioridad Crítica, 3 de Alta y 5 de Normal. Ordena las
+barras en ese orden aunque los datos lleguen revueltos. Muestra conteos, etiquetas y total, sin
+depender solo del color.
 ```
 
 **Comprueba.** Orden Crítica → Alta → Normal; total 10 tickets.
@@ -167,9 +173,12 @@ sum(d$tickets)
 
 **Cómo practicar.** Agrupa A y B, cuenta válidos y compara media y mediana. No sustituyas el faltante de B por cero.
 
-```r
-d <- data.frame(turno = rep(c('A','B'), each = 3), valor = c(10,20,30,5,15,NA))
-dplyr::summarise(dplyr::group_by(d, turno), validos = sum(!is.na(valor)), faltantes = sum(is.na(valor)), media = mean(valor, na.rm = TRUE), mediana = median(valor, na.rm = TRUE))
+**Prompt para Codex**
+
+```text
+Resume por turno estos datos ficticios: A tiene 10, 20 y 30; B tiene 5, 15 y un valor faltante.
+Muestra cuántos valores son válidos, cuántos faltan, la media y la mediana de cada turno. No
+reemplaces el faltante por cero.
 ```
 
 **Comprueba.** Medias A=20 y B=10; válidos 3 y 2.
@@ -184,10 +193,12 @@ dplyr::summarise(dplyr::group_by(d, turno), validos = sum(!is.na(valor)), faltan
 
 **Cómo practicar.** Grafica tres totales por turno. Para histograma y caja usa mediciones individuales, no tres totales ya agregados.
 
-```r
-d <- data.frame(turno = c('A','B','C'), piezas = c(80,100,120))
-print(ggplot2::ggplot(d, ggplot2::aes(turno, piezas)) + ggplot2::geom_col())
-c(total = sum(d$piezas), mayor = max(d$piezas))
+**Prompt para Codex**
+
+```text
+Haz una gráfica de barras con 80, 100 y 120 piezas en los turnos A, B y C. Verifica el total y el
+turno mayor. Para comparar, inventa mediciones individuales y crea un histograma y una gráfica de
+caja. Explícame qué pregunta responde cada gráfico.
 ```
 
 **Comprueba.** Barras suman 300 y el turno mayor tiene 120 piezas.
@@ -202,11 +213,12 @@ c(total = sum(d$piezas), mayor = max(d$piezas))
 
 **Cómo practicar.** Construye la tabla turno por hora y añade etiqueta a cada celda, indicando que la unidad es porcentaje.
 
-```r
-d <- expand.grid(hora = factor(1:3), turno = c('Mañana','Tarde'))
-d$tasa <- c(2,3,2,4,9,5)
-p <- ggplot2::ggplot(d, ggplot2::aes(hora, turno, fill = tasa))
-print(p + ggplot2::geom_tile() + ggplot2::geom_text(ggplot2::aes(label = paste0(tasa, '%'))))
+**Prompt para Codex**
+
+```text
+Crea un mapa de calor con tres horas por turno. Usa tasas de 2%, 3% y 2% para Mañana y 4%, 9% y 5%
+para Tarde. Escribe el porcentaje en cada celda, además del color, y confirma qué turno y hora
+tienen la tasa mayor.
 ```
 
 **Comprueba.** 6 celdas; máximo 9% en Tarde, segunda hora.
@@ -221,9 +233,12 @@ print(p + ggplot2::geom_tile() + ggplot2::geom_text(ggplot2::aes(label = paste0(
 
 **Cómo practicar.** Dibuja la media de la línea A con el intervalo dado y una línea horizontal para la meta. Nombra el intervalo como ilustrativo.
 
-```r
-d <- data.frame(linea = 'A', media = 30, inf = 28, sup = 32)
-print(ggplot2::ggplot(d, ggplot2::aes(linea, media)) + ggplot2::geom_point() + ggplot2::geom_errorbar(ggplot2::aes(ymin = inf, ymax = sup), width = 0.15) + ggplot2::geom_hline(yintercept = 25))
+**Prompt para Codex**
+
+```text
+Grafica el tiempo medio ficticio de la línea A: 30 minutos, con intervalo ilustrativo de 28 a 32 y
+meta de 25. Anota la meta y distingue el dato observado del intervalo. Para practicar lollipop,
+agrega dos líneas ficticias y ordénalas por tiempo sin cambiar el dato de A.
 ```
 
 **Comprueba.** A=30 min; intervalo [28,32]; meta 25.
@@ -238,11 +253,12 @@ print(ggplot2::ggplot(d, ggplot2::aes(linea, media)) + ggplot2::geom_point() + g
 
 **Cómo practicar.** Usa tres fechas y una escala constante. Renderiza un GIF local si ya instalaste los paquetes y verifica los extremos con la tabla.
 
-```r
-d <- data.frame(dia = 1:3, piezas = c(80,95,110))
-p <- ggplot2::ggplot(d, ggplot2::aes(dia, piezas)) + ggplot2::geom_point() + gganimate::transition_time(dia)
-anim <- gganimate::animate(p, renderer = gganimate::gifski_renderer())
-gganimate::anim_save('produccion-ejemplo.gif', animation = anim)
+**Prompt para Codex**
+
+```text
+Genera una animación GIF de práctica con 80, 95 y 110 piezas en tres momentos. Mantén fija la escala
+y guarda también una vista estática. Comprueba qué valores muestran el primer y último fotograma. Si
+no puedes generar el GIF, muestra la vista estática y explica el bloqueo.
 ```
 
 **Comprueba.** Primer fotograma 80; último 110 piezas.
@@ -257,9 +273,12 @@ gganimate::anim_save('produccion-ejemplo.gif', animation = anim)
 
 **Cómo practicar.** El orden de antes y después define el signo. Comprueba la diferencia manual antes de interpretar el valor p.
 
-```r
-antes <- c(12,14,13,15); despues <- c(10,13,10,13)
-print(mean(antes - despues)); stats::t.test(antes, despues, paired = TRUE)
+**Prompt para Codex**
+
+```text
+Compara los tiempos de cuatro piezas antes y después: antes 12, 14, 13 y 15; después 10, 13, 10 y
+13. Mantén los pares, calcula antes menos después y ejecuta la prueba t pareada. Dime el tamaño de
+la muestra, el cambio promedio y qué no podemos concluir a partir de este ejemplo.
 ```
 
 **Comprueba.** 4 pares; reducción media 2 minutos.
@@ -274,9 +293,12 @@ print(mean(antes - despues)); stats::t.test(antes, despues, paired = TRUE)
 
 **Cómo practicar.** Calcula medias de tres grupos ficticios. Usa el ajuste para aprender a leer la salida, no para afirmar un efecto en planta.
 
-```r
-d <- data.frame(grupo = factor(rep(c('A','B','C'), each = 3)), tiempo = c(8,9,10,10,11,12,13,14,15))
-print(aggregate(tiempo ~ grupo, d, mean)); summary(stats::aov(tiempo ~ grupo, data = d))
+**Prompt para Codex**
+
+```text
+Compara estos tiempos ficticios: A = 8, 9 y 10; B = 10, 11 y 12; C = 13, 14 y 15. Calcula las
+medias, ejecuta ANOVA y revisa los residuos como ejercicio. Explícame por qué el resultado global no
+señala por sí solo qué pares son distintos.
 ```
 
 **Comprueba.** Medias A=9, B=11, C=14; 3 grupos.
@@ -291,9 +313,12 @@ print(aggregate(tiempo ~ grupo, d, mean)); summary(stats::aov(tiempo ~ grupo, da
 
 **Cómo practicar.** Arma una tabla por grupo y respuesta. Revisa esperados; si son pequeños, considera Fisher cuando corresponda.
 
-```r
-x <- matrix(c(12,8,8,12), nrow = 2, byrow = TRUE)
-a <- stats::chisq.test(x); print(a$expected); print(sum(x))
+**Prompt para Codex**
+
+```text
+Crea una tabla ficticia: grupo A, 12 sí y 8 no; grupo B, 8 sí y 12 no. Muestra los recuentos
+observados y esperados bajo independencia. Ejecuta chi-cuadrado, indica si aplicaste corrección de
+continuidad y explica brevemente cuándo considerarías Fisher.
 ```
 
 **Comprueba.** 40 observaciones; 10 esperadas por celda bajo independencia.
@@ -308,9 +333,12 @@ a <- stats::chisq.test(x); print(a$expected); print(sum(x))
 
 **Cómo practicar.** Ajusta recta y comprueba coeficientes y pronóstico; x=5 queda fuera del intervalo de práctica y sirve solo como comprobación matemática.
 
-```r
-d <- data.frame(x = 1:4, y = c(5,8,11,14))
-m <- stats::lm(y ~ x, data = d); print(coef(m)); predict(m, newdata = data.frame(x = 5))
+**Prompt para Codex**
+
+```text
+Ajusta una recta a estos datos ficticios: X = 1, 2, 3 y 4; Y = 5, 8, 11 y 14. Muestra la pendiente,
+la predicción para X = 5 y por qué es una extrapolación. Después, explica qué dato adicional
+necesitarías para incluir la planta como segunda variable.
 ```
 
 **Comprueba.** Pendiente 3; pronóstico y=17 para x=5.
@@ -325,10 +353,12 @@ m <- stats::lm(y ~ x, data = d); print(coef(m)); predict(m, newdata = data.frame
 
 **Cómo practicar.** Usa eventos y no eventos por grupo. Si deseas clasificar casos, separa datos de evaluación antes de decidir un umbral.
 
-```r
-d <- data.frame(grupo = c('A','B'), eventos = c(1,3), no_eventos = c(3,1))
-m <- stats::glm(cbind(eventos, no_eventos) ~ grupo, family = stats::binomial(), data = d)
-stats::predict(m, type = 'response')
+**Prompt para Codex**
+
+```text
+Estima con una regresión logística la probabilidad de defecto en estos datos ficticios: grupo A, 1
+de 4; grupo B, 3 de 4. Muestra las probabilidades estimadas. Explica por qué este ajuste no
+demuestra causa ni sirve por sí solo para medir qué tan bien clasificará casos nuevos.
 ```
 
 **Comprueba.** A=25% y B=75% en este ejemplo.
@@ -343,10 +373,12 @@ stats::predict(m, type = 'response')
 
 **Cómo practicar.** Grafica tres coordenadas ficticias. No envíes direcciones reales ni confundas el mapa con una ruta de transporte.
 
-```r
-d <- data.frame(lon = c(-99.1,-99.2,-99.3), lat = c(19.4,19.5,19.45))
-puntos <- sf::st_as_sf(d, coords = c('lon','lat'), crs = 4326)
-print(ggplot2::ggplot() + ggplot2::geom_sf(data = puntos)); nrow(puntos)
+**Prompt para Codex**
+
+```text
+Dibuja tres puntos ficticios con estas parejas de longitud y latitud: −99.1 y 19.4; −99.2 y 19.5;
+−99.3 y 19.45. Declara el sistema de coordenadas que usaste y verifica que aparezcan los tres
+puntos. No busques domicilios ni calcules distancias en metros directamente a partir de los grados.
 ```
 
 **Comprueba.** 3 puntos en la figura; CRS documentado.
@@ -361,10 +393,12 @@ print(ggplot2::ggplot() + ggplot2::geom_sf(data = puntos)); nrow(puntos)
 
 **Cómo practicar.** Muestra avances como porcentajes y guarda un HTML local. Si aplicas color, conserva las cifras legibles sin él.
 
-```r
-d <- data.frame(etapa = c('A','B','C'), avance = c(0.8,0.9,1))
-t <- gt::fmt_percent(gt::gt(d), columns = avance, decimals = 0)
-gt::gtsave(t, 'tabla-avance.html')
+**Prompt para Codex**
+
+```text
+Crea una tabla ejecutiva con tres etapas: A al 80%, B al 90% y C al 100%. Guárdala como HTML local.
+Verifica que abra, tenga tres filas y que el formato de porcentaje no cambie las cifras. Si usas
+color, conserva los números visibles.
 ```
 
 **Comprueba.** 3 filas; último valor 100%.
@@ -379,13 +413,12 @@ gt::gtsave(t, 'tabla-avance.html')
 
 **Cómo practicar.** Con los datos A=80 y B=120, construye un selector y verifica B manualmente. Cierra el servidor local al finalizar la prueba.
 
-```r
-d <- c(A = 80, B = 120)
-ui <- shiny::fluidPage(shiny::selectInput('turno', 'Turno', c('A','B')), shiny::textOutput('total'))
-server <- function(input, output, session) {
-  output$total <- shiny::renderText(unname(d[input$turno]))
-}
-shiny::runApp(shiny::shinyApp(ui, server), host = '127.0.0.1')
+**Prompt para Codex**
+
+```text
+Crea una app de práctica con un selector de turno: A tiene 80 piezas y B tiene 120. Ejecútala solo
+localmente, verifica que elegir B muestre 120 y dime cómo detenerla. No publiques ni habilites
+acceso desde la red. Si no puedes probar el selector, dilo.
 ```
 
 **Comprueba.** Al seleccionar B: 120; sin publicar.
@@ -400,16 +433,13 @@ shiny::runApp(shiny::shinyApp(ui, server), host = '127.0.0.1')
 
 **Cómo practicar.** Guarda el ejemplo como prueba-tablero.qmd, renderiza a HTML en una carpeta de práctica y abre el resultado. No publiques el archivo.
 
-````markdown
----
-title: 'Prueba de reporte'
-format: html
----
+**Prompt para Codex**
 
-```{r}
-30 + 45
+```text
+Crea un reporte de práctica con Dashboard App en una carpeta del proyecto. Debe sumar 30 y 45 al
+generarse, no llevar el total escrito a mano. Renderiza a HTML, confirma que el reporte abre y dime
+dónde encontrar el total. No publiques nada.
 ```
-````
 
 **Comprueba.** HTML renderizado con total 75.
 
@@ -423,10 +453,12 @@ format: html
 
 **Cómo practicar.** Carga el paquete en el entorno aprobado. Evalúa la idea en un cálculo sintético por separado; no abras chat con proveedores, no actives credenciales ni uses archivos reales.
 
-```r
-stopifnot(requireNamespace('chattr', quietly = TRUE))
-print(utils::packageVersion('chattr'))
-stopifnot(sum(c(10,20)) == 30)
+**Prompt para Codex**
+
+```text
+En este proyecto de práctica, comprueba si chattr está instalado y si puede cargar localmente.
+Muestra la versión si la encuentras. No configures un proveedor, no busques credenciales ni hagas
+solicitudes externas. Por separado, verifica que un cálculo ficticio de 10 más 20 dé 30.
 ```
 
 **Comprueba.** chattr carga; 0 solicitudes externas.
