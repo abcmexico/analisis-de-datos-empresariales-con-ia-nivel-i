@@ -13,14 +13,16 @@ Incluye dos herramientas:
 
 - Windows x64.
 - Node.js LTS.
-- R 4.6.1 o una versión compatible con `Rscript` disponible en PATH.
+- R 4.6.1 o una versión compatible. El instalador detecta `Rscript.exe` en las rutas estándar aunque no esté en PATH.
 - Codex local.
 
 ## Instalación recomendada mediante clonación
 
-La siguiente opción crea la carpeta del MCP dentro de la carpeta `ChatGPT` del usuario, normalmente:
+La siguiente opción puede clonar el repositorio en una carpeta de trabajo. Al ejecutar el instalador, el MCP se copia a la carpeta de instalación del usuario:
 
-`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\mcp-r-local`
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local`
+
+Cada MCP debe tener su propia subcarpeta dentro de `ChatGPT\MCP`.
 
 ### 1. Abre PowerShell
 
@@ -72,7 +74,7 @@ npm --version
 Rscript --version
 ```
 
-Si alguno de los comandos no funciona, instala el componente correspondiente siguiendo estas instrucciones.
+Si `Rscript --version` no funciona pero R ya está instalado, no reinstales R automáticamente. El instalador busca `Rscript.exe` en las ubicaciones estándar de R y guarda la ruta detectada en la configuración del MCP. Si R está instalado en otra ubicación, agrega su carpeta `bin` al PATH o pide a TI la ruta correcta.
 
 #### Git no está instalado
 
@@ -113,26 +115,25 @@ npm --version
 Rscript --version
 ```
 
-Si R está instalado pero `Rscript` no se reconoce, agrega al PATH la carpeta `bin` de R. La ruta suele ser similar a:
+Si R está instalado pero `Rscript` no se reconoce, no necesitas reinstalarlo. `Instalar.ps1` busca `Rscript.exe` en las rutas estándar de R, incluyendo una ruta similar a:
 
 ```text
 C:\Program Files\R\R-4.6.1\bin\x64
 ```
 
-Para agregarla temporalmente durante la sesión actual de PowerShell:
+Cuando lo encuentra, guarda la ruta absoluta en la variable `RSCRIPT` de la configuración generada. El PATH de Windows no se modifica automáticamente. Si quieres comprobarlo temporalmente en la sesión actual de PowerShell, puedes usar:
 
 ```powershell
 $env:Path += ';C:\Program Files\R\R-4.6.1\bin\x64'
 Rscript --version
 ```
 
-Si la versión instalada no es `R-4.6.1`, sustituye ese segmento por el nombre real de la carpeta instalada. Para dejarlo permanente, solicita apoyo a TI o utiliza la configuración de **Variables de entorno** de Windows.
-
+Si la versión instalada no es `R-4.6.1`, sustituye ese segmento por el nombre real de la carpeta instalada.
 #### Codex local no está disponible
 
 El MCP requiere un cliente local compatible con MCP. Instala o habilita Codex local desde el canal autorizado por tu organización. Después reinicia Codex para que lea la configuración del servidor.
 
-Cuando todos los comandos funcionen, vuelve a ejecutar `Instalar.ps1`.
+Cuando Node.js y npm funcionen y R esté instalado, ejecuta `Instalar.ps1`. Si `Rscript` no está en PATH pero R se encuentra en una ruta estándar, el instalador lo detectará.
 
 ### 5. Ejecuta el instalador
 
@@ -143,9 +144,9 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\Instalar.ps1
 ```
 
-El instalador comprobará Node.js, npm y Rscript, instalará las dependencias y creará la carpeta privada:
+El instalador comprobará Node.js y npm, detectará Rscript en PATH o en la instalación estándar de R, copiará el MCP a `ChatGPT\MCP\mcp-r-local`, ejecutará `npm install --omit=dev` —reutiliza lo ya instalado y completa lo que falte— y creará la carpeta privada:
 
-`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\mcp-r-local\entrada`
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada`
 
 ### 6. Configura Codex
 
@@ -158,14 +159,14 @@ La configuración apunta al `server.js` que acabas de clonar y a la carpeta priv
 1. Copia el archivo de prueba incluido en el paquete a la carpeta de entrada. Desde la carpeta `mcp-r-local`, copia y pega:
 
 ```powershell
-Copy-Item .\datos.csv (Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT\mcp-r-local\entrada\data.csv') -Force
+Copy-Item .\datos.csv (Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada\data.csv') -Force
 ```
 
 Si tu OneDrive usa la carpeta `Documents`, cambia `Documentos` por `Documents`.
 
 El archivo debe quedar como:
 
-`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\mcp-r-local\entrada\data.csv`
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada\data.csv`
 
 2. En una conversación nueva de Codex pide:
 
@@ -184,7 +185,7 @@ Los prompts y archivos de ventas están en `../ejemplos/clinicas-de-belleza`. Pa
 ## Solución de problemas
 
 - **No se encuentra Node.js:** instala Node.js LTS y abre una nueva PowerShell.
-- **No se encuentra Rscript:** agrega la carpeta `bin` de R al PATH o configura la ruta completa en el campo `command`/entorno de la configuración.
+- **No se encuentra Rscript:** `Instalar.ps1` busca la instalación estándar de R y escribe `RSCRIPT` con la ruta absoluta; si R está en otra carpeta, agrega esa carpeta al PATH o ajusta la variable `RSCRIPT` del TOML.
 - **Codex no muestra el servidor:** confirma que copiaste la sección TOML, que la ruta usa barras `/` o una ruta válida de Windows y que reiniciaste Codex.
 - **No se encuentra data.csv:** verifica que el archivo esté en la carpeta de entrada exacta y que se llame `data.csv`.
 - **La herramienta devuelve error:** conserva el mensaje completo y verifica primero `node --version`, `npm --version` y `Rscript --version`.
@@ -192,3 +193,4 @@ Los prompts y archivos de ventas están en `../ejemplos/clinicas-de-belleza`. Pa
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
