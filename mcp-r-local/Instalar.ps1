@@ -1,10 +1,11 @@
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$sourceRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT'
 if (-not (Test-Path -LiteralPath $chatgptRoot)) {
   $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT'
 }
-$inputDir = Join-Path $chatgptRoot 'mcp-r-local\entrada'
+$mcpRoot = Join-Path $chatgptRoot 'MCP\mcp-r-local'
+$inputDir = Join-Path $mcpRoot 'entrada'
 
 Write-Host 'MCP R Local - instalador para Windows' -ForegroundColor Cyan
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'No se encontró Node.js. Instala Node.js LTS y vuelve a ejecutar este script.' }
@@ -23,14 +24,22 @@ if ($null -ne $rscriptCommand) {
   }
   $rscript = $rscriptCandidates | Where-Object { $_.FullName -match '\\bin\\x64\\Rscript\.exe
 
+if (-not ([IO.Path]::GetFullPath($sourceRoot).TrimEnd('\') -ieq [IO.Path]::GetFullPath($mcpRoot).TrimEnd('\'))) {
+  New-Item -ItemType Directory -Path $mcpRoot -Force | Out-Null
+  $excluded = @('node_modules', 'entrada', 'codex-mcp-r-local.toml')
+  Get-ChildItem -LiteralPath $sourceRoot -Force | Where-Object { $excluded -notcontains $_.Name } | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination $mcpRoot -Recurse -Force
+  }
+  Write-Host "MCP instalado en: $mcpRoot" -ForegroundColor Green
+}
 New-Item -ItemType Directory -Path $inputDir -Force | Out-Null
 Write-Host 'Instalando dependencias del servidor...' -ForegroundColor Yellow
-Push-Location $root
+Push-Location $mcpRoot
 npm install --omit=dev
 Pop-Location
 
-$config = Join-Path $root 'codex-mcp-r-local.toml'
-$server = Join-Path $root 'server.js'
+$config = Join-Path $mcpRoot 'codex-mcp-r-local.toml'
+$server = Join-Path $mcpRoot 'server.js'
 $serverToml = $server.Replace('\', '/')
 $inputToml = $inputDir.Replace('\', '/')
 $rscriptToml = $rscriptPath.Replace('\', '/')
@@ -43,6 +52,7 @@ env = { MCP_R_LOCAL_INPUT = "$inputToml", RSCRIPT = "$rscriptToml" }
 "@
 Set-Content -LiteralPath $config -Value $text -Encoding utf8
 Write-Host "Entrada creada en: $inputDir" -ForegroundColor Green
+Write-Host "Servidor instalado en: $mcpRoot" -ForegroundColor Green
 Write-Host "Configuración generada en: $config" -ForegroundColor Green
 Write-Host 'Siguiente paso: copia la sección del archivo TOML a tu configuración local de Codex y reinicia Codex.' -ForegroundColor Green
  } | Select-Object -First 1
@@ -54,12 +64,12 @@ Write-Host 'Siguiente paso: copia la sección del archivo TOML a tu configuraci�
 
 New-Item -ItemType Directory -Path $inputDir -Force | Out-Null
 Write-Host 'Instalando dependencias del servidor...' -ForegroundColor Yellow
-Push-Location $root
+Push-Location $mcpRoot
 npm install --omit=dev
 Pop-Location
 
-$config = Join-Path $root 'codex-mcp-r-local.toml'
-$server = Join-Path $root 'server.js'
+$config = Join-Path $mcpRoot 'codex-mcp-r-local.toml'
+$server = Join-Path $mcpRoot 'server.js'
 $text = @"
 # Copia esta sección a tu configuración local de Codex.
 [mcp_servers.mcp-r-local]
@@ -71,4 +81,5 @@ Set-Content -LiteralPath $config -Value $text -Encoding utf8
 Write-Host "Entrada creada en: $inputDir" -ForegroundColor Green
 Write-Host "Configuración generada en: $config" -ForegroundColor Green
 Write-Host 'Siguiente paso: copia la sección del archivo TOML a tu configuración local de Codex y reinicia Codex.' -ForegroundColor Green
+
 
