@@ -9,6 +9,38 @@ Incluye dos herramientas:
 - `resumen_csv`: lee `data.csv` y devuelve filas, encabezados, suma y mediana.
 - `prueba_r`: ejecuta Rscript y devuelve versión de R, filas, suma y mediana.
 
+## Instrucciones para el agente
+
+### Propósito actual
+
+Este MCP es una herramienta de verificación local y reproducible. En la versión actual no es un motor de análisis general: solo expone `resumen_csv` y `prueba_r`.
+
+### Protocolo obligatorio
+
+Cuando el usuario pida validar el MCP o comprobar un archivo:
+
+1. Invoca `resumen_csv` sin argumentos. La herramienta usa el `data.csv` de la carpeta configurada por `MCP_R_LOCAL_INPUT`.
+2. Invoca `prueba_r` sin argumentos. La herramienta ejecuta Rscript sobre el mismo archivo.
+3. Reporta la salida de ambas llamadas, incluyendo filas, encabezados, suma, mediana y versión de R.
+4. Compara las filas, suma y mediana obtenidas por ambas herramientas. Si no coinciden, informa la discrepancia y no la corrijas con un cálculo del chat.
+5. Si una llamada devuelve error, conserva el mensaje completo y diagnostica el entorno antes de afirmar que el MCP funciona.
+6. No sustituyas una llamada MCP por un cálculo propio o una respuesta inventada.
+
+### Integridad y seguridad
+
+- Las herramientas actuales leen el archivo; no deben modificar, eliminar ni sobrescribir el original.
+- Usa la carpeta de entrada configurada. No inventes rutas ni pases una carpeta fuera del espacio autorizado.
+- No incluyas credenciales, datos personales no autorizados ni archivos confidenciales.
+- Para un análisis futuro, trabaja sobre una copia y guarda resultados derivados en una carpeta de salida separada.
+- Si el usuario solicita filtros, agrupaciones, gráficas, modelos, joins o un análisis R arbitrario, explica que la versión actual todavía no expone esas operaciones. No afirmes que fueron ejecutadas.
+
+### Capacidad de cada herramienta
+
+| Herramienta | Úsala para | No la uses para |
+| --- | --- | --- |
+| `resumen_csv` | Confirmar lectura de `data.csv`, encabezados, filas, suma y mediana de la primera columna numérica. | Analizar todas las columnas, crear gráficas o interpretar un caso de negocio completo. |
+| `prueba_r` | Confirmar que Node puede iniciar Rscript y que R lee el mismo CSV. | Ejecutar código R arbitrario, escribir archivos o modificar datos. |
+
 ## Requisitos
 
 - Windows x64.
@@ -202,6 +234,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
 

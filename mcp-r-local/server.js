@@ -53,7 +53,7 @@ function runR(inputDir) {
   });
 }
 
-server.tool("resumen_csv", "Lee data.csv desde una carpeta autorizada y devuelve filas, encabezados, suma y mediana de la primera columna numérica. Úsala para comprobar que el MCP puede leer el archivo antes de analizar datos.", {
+server.tool("resumen_csv", "Para el agente: invócala primero y sin argumentos para validar la entrada configurada. Lee data.csv y devuelve filas, encabezados, suma y mediana de la primera columna numérica. Reporta literalmente el resultado y no lo sustituyas con un cálculo del chat.", {
   input_dir: z.string().optional().describe("Carpeta que contiene data.csv. Si se omite, usa MCP_R_LOCAL_INPUT o la carpeta del usuario mcp-r-local/entrada.")
 }, async ({ input_dir }) => {
   try {
@@ -66,7 +66,7 @@ server.tool("resumen_csv", "Lee data.csv desde una carpeta autorizada y devuelve
   } catch (e) { return { isError: true, content: [{ type: "text", text: `No fue posible resumir el CSV: ${e.message}` }] }; }
 });
 
-server.tool("prueba_r", "Ejecuta una comprobación mínima con Rscript sobre data.csv: versión de R, filas, suma y mediana. Úsala para verificar que R y el MCP están conectados correctamente.", {
+server.tool("prueba_r", "Para el agente: invócala después de resumen_csv y sin argumentos para comprobar la conexión con R. Ejecuta una comprobación mínima con Rscript sobre el mismo data.csv y reporta literalmente versión de R, filas, suma y mediana. No ejecuta análisis R arbitrario.", {
   input_dir: z.string().optional().describe("Carpeta que contiene data.csv. Si se omite, usa MCP_R_LOCAL_INPUT o la carpeta del usuario mcp-r-local/entrada.")
 }, async ({ input_dir }) => {
   try { return { content: [{ type: "text", text: await runR(input_dir) }] }; }
@@ -75,3 +75,4 @@ server.tool("prueba_r", "Ejecuta una comprobación mínima con Rscript sobre dat
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
+
