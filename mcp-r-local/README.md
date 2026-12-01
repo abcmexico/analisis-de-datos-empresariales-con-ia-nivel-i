@@ -77,10 +77,9 @@ El instalador copiará el MCP desde esta carpeta de trabajo a `ChatGPT\MCP\mcp-r
 git --version
 node --version
 npm --version
-Rscript --version
 ```
 
-Si `Rscript --version` no funciona pero R ya está instalado, no reinstales R automáticamente. El instalador busca `Rscript.exe` en las ubicaciones estándar de R y guarda la ruta detectada en la configuración del MCP. Si R está instalado en otra ubicación, agrega su carpeta `bin` al PATH o pide a TI la ruta correcta.
+Puedes comprobar `Rscript --version` antes de instalar. Si no se reconoce pero R ya está instalado, no detengas el proceso ni reinstales R automáticamente: `Instalar.ps1` lo busca en las ubicaciones estándar, verifica su versión y corrige el PATH.
 
 #### Git no está instalado
 
@@ -127,7 +126,7 @@ Si R está instalado pero `Rscript` no se reconoce, no necesitas reinstalarlo. `
 C:\Program Files\R\R-4.6.1\bin\x64
 ```
 
-Cuando lo encuentra, guarda la ruta absoluta en la variable `RSCRIPT` de la configuración generada. El PATH de Windows no se modifica automáticamente. Si quieres comprobarlo temporalmente en la sesión actual de PowerShell, puedes usar:
+Cuando lo encuentra, verifica `Rscript --version`, agrega su carpeta `bin` al PATH de la sesión y, si tiene permisos, al PATH del usuario, y guarda además la ruta absoluta en la variable `RSCRIPT` de la configuración generada. Cierra y vuelve a abrir PowerShell para que el PATH actualizado esté disponible en nuevas sesiones. Si quieres comprobarlo manualmente antes de instalar, puedes usar:
 
 ```powershell
 $env:Path += ';C:\Program Files\R\R-4.6.1\bin\x64'
@@ -150,7 +149,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\Instalar.ps1
 ```
 
-El instalador comprobará Node.js y npm, detectará Rscript en PATH o en la instalación estándar de R, copiará el MCP a `ChatGPT\MCP\mcp-r-local`, ejecutará `npm install --omit=dev` —reutiliza lo ya instalado y completa lo que falte— y creará la carpeta privada:
+El instalador comprobará Node.js y npm, detectará Rscript en PATH o en la instalación estándar de R, verificará su versión y corregirá el PATH cuando sea posible, copiará el MCP a `ChatGPT\MCP\mcp-r-local`, ejecutará `npm install --omit=dev` —reutiliza lo ya instalado y completa lo que falte— y creará la carpeta privada:
 
 `C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada`
 
@@ -193,7 +192,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 
 
 - **No se encuentra Node.js:** instala Node.js LTS y abre una nueva PowerShell.
-- **No se encuentra Rscript:** `Instalar.ps1` busca la instalación estándar de R y escribe `RSCRIPT` con la ruta absoluta; si R está en otra carpeta, agrega esa carpeta al PATH o ajusta la variable `RSCRIPT` del TOML.
+- **No se encuentra Rscript:** `Instalar.ps1` busca la instalación estándar, verifica `Rscript --version`, agrega su carpeta al PATH cuando es posible y escribe `RSCRIPT` con la ruta absoluta. Si R está en otra carpeta, agrégala al PATH o ajusta `RSCRIPT` en el TOML.
 - **Codex no muestra el servidor:** confirma que copiaste la sección TOML, que la ruta usa barras `/` o una ruta válida de Windows y que reiniciaste Codex.
 - **No se encuentra data.csv:** verifica que el archivo esté en la carpeta de entrada exacta y que se llame `data.csv`.
 - **La fuente está dentro de ChatGPT:** mueve el clon a una carpeta como `Downloads\mcp-r-local-source` y vuelve a ejecutar `Instalar.ps1`. El instalador rechaza fuentes colocadas dentro de `ChatGPT` para evitar copias anidadas.
@@ -203,6 +202,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
 

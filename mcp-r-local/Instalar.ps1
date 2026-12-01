@@ -46,6 +46,25 @@ if ($null -ne $rscriptCommand) {
   Write-Host "Rscript detectado fuera de PATH: $rscriptPath" -ForegroundColor Green
 }
 
+$rscriptDirectory = Split-Path -Parent $rscriptPath
+$sessionPathParts = @($env:Path -split ';' | Where-Object { $_ })
+if ($sessionPathParts -notcontains $rscriptDirectory) {
+  $env:Path = "$rscriptDirectory;$env:Path"
+  Write-Host "PATH de esta sesión actualizado con: $rscriptDirectory" -ForegroundColor Green
+}
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$userPathParts = @($userPath -split ';' | Where-Object { $_ })
+if ($userPathParts -notcontains $rscriptDirectory) {
+  try {
+    $newUserPath = (($userPathParts + $rscriptDirectory) -join ';').Trim(';')
+    [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
+    Write-Host "PATH de usuario actualizado con: $rscriptDirectory" -ForegroundColor Green
+  } catch {
+    Write-Warning "No se pudo actualizar el PATH permanente; se usará la ruta explícita del TOML. $($_.Exception.Message)"
+  }
+}
+& $rscriptPath --version
+if ($LASTEXITCODE -ne 0) { throw 'Rscript fue localizado, pero no pudo ejecutar --version.' }
 New-Item -ItemType Directory -Path $mcpRoot -Force | Out-Null
 if ($sourceFull -ne $mcpFull) {
   $excluded = @('node_modules', 'entrada', 'codex-mcp-r-local.toml', '.git')
@@ -85,3 +104,4 @@ Write-Host "Entrada preparada en: $inputDir" -ForegroundColor Green
 Write-Host "Servidor instalado en: $mcpRoot" -ForegroundColor Green
 Write-Host "Configuración generada en: $config" -ForegroundColor Green
 Write-Host 'Siguiente paso: copia la sección del archivo TOML a tu configuración local de Codex y reinicia Codex.' -ForegroundColor Green
+
