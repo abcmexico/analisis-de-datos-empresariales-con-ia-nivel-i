@@ -51,3 +51,6 @@ Adapta las unidades a los datos disponibles, como pesos, piezas, servicios o pac
 
 Antes de entregar el HTML verifica datos, totales, periodo YTD, escalas, etiquetas, leyendas y renderizado. Asegúrate de que no haya gráficas truncadas, franjas blancas ni elementos ocultos. Entrega el HTML terminado y un enlace descargable verificable.
 
+## Resultado esperado
+
+Consulta o descarga el [reporte ejecutivo HTML del Prompt 1](./Prompt%201%20-%20Analisis%20YTD%20sucursales/Prompt%201%20-%20Analisis%20YTD%20sucursales%20-%20Resultado.html), junto con las visualizaciones incluidas en la misma carpeta.
