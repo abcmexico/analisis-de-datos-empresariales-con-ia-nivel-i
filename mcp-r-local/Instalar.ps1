@@ -95,7 +95,7 @@ if (Test-Path -LiteralPath $basePackagesFile) {
   if ($rPackages.Count -gt 0) {
     New-Item -ItemType Directory -Path $rLibrary -Force | Out-Null
     Write-Host "Instalando paquetes R base en: $rLibrary" -ForegroundColor Yellow
-    $rPackageScript = "args <- commandArgs(trailingOnly=TRUE); lib <- Sys.getenv('R_LIBS_USER'); dir.create(lib, recursive=TRUE, showWarnings=FALSE); missing <- args[!vapply(args, requireNamespace, logical(1), quietly=TRUE)]; if (length(missing) > 0) install.packages(missing, lib=lib, repos='https://cloud.r-project.org', dependencies=TRUE)"
+    $rPackageScript = "args <- commandArgs(trailingOnly=TRUE); lib <- Sys.getenv('R_LIBS_USER'); dir.create(lib, recursive=TRUE, showWarnings=FALSE); missing <- args[!vapply(args, requireNamespace, logical(1), quietly=TRUE)]; if (length(missing) > 0) install.packages(missing, lib=lib, repos='https://cloud.r-project.org', dependencies=NA)"
     $previousRLibs = $env:R_LIBS_USER
     $env:R_LIBS_USER = $rLibrary
     try {
