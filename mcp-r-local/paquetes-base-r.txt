@@ -1,0 +1,40 @@
+# Paquetes de datos y análisis
+tidyverse
+data.table
+readxl
+openxlsx
+writexl
+jsonlite
+janitor
+lubridate
+broom
+
+# Gráficas, paletas y escalas
+ggplot2
+scales
+viridis
+RColorBrewer
+colorspace
+paletteer
+ggsci
+ggrepel
+patchwork
+cowplot
+ggtext
+plotly
+DT
+
+# Tipografías, fuentes y renderizado
+showtext
+sysfonts
+systemfonts
+ragg
+fontawesome
+
+# Tablas y reportes
+gt
+flextable
+officer
+knitr
+rmarkdown
+htmlwidgets
