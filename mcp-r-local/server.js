@@ -199,7 +199,7 @@ async function runAnalysis(code, inputFiles) {
 
 async function installRPackages(packages) {
   await fs.mkdir(rLibrary, { recursive: true });
-  const script = "args <- commandArgs(trailingOnly=TRUE); dir.create(Sys.getenv('R_LIBS_USER'), recursive=TRUE, showWarnings=FALSE); install.packages(args, lib=Sys.getenv('R_LIBS_USER'), repos='https://cloud.r-project.org', dependencies=TRUE)";
+  const script = "args <- commandArgs(trailingOnly=TRUE); dir.create(Sys.getenv('R_LIBS_USER'), recursive=TRUE, showWarnings=FALSE); install.packages(args, lib=Sys.getenv('R_LIBS_USER'), repos='https://cloud.r-project.org', dependencies=NA)";
   const result = await runProcess(rscriptCommand, ["--vanilla", "-e", script, ...packages], {
     env: { R_LIBS_USER: rLibrary },
     timeoutMs: 30 * 60 * 1000
