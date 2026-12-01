@@ -1,4 +1,4 @@
-# Paquetes de datos y análisis
+# Datos, limpieza y preparación
 tidyverse
 data.table
 readxl
@@ -8,9 +8,63 @@ jsonlite
 janitor
 lubridate
 broom
+tidymodels
+recipes
+rsample
+yardstick
+parsnip
+workflows
+tune
+dials
 
-# Gráficas, paletas y escalas
+# Hipótesis, inferencia y tamaño de efecto
+rstatix
+infer
+effectsize
+emmeans
+multcomp
+coin
+pwr
+DescTools
+psych
+
+# Regresiones, modelos y series de tiempo
+car
+lmtest
+sandwich
+glmnet
+lme4
+nlme
+performance
+parameters
+forecast
+tsibble
+fable
+feasts
+
+# Distribuciones y ajuste probabilístico
+fitdistrplus
+actuar
+extraDistr
+SuppDists
+distributional
+
+# Correlaciones y matrices
+corrr
+Hmisc
+ggcorrplot
+corrplot
+
+# Diseño de experimentos y DOE
+DoE.base
+FrF2
+rsm
+AlgDesign
+agricolae
+
+# Gráficas, paletas, mapas y visualización avanzada
 ggplot2
+lattice
 scales
 viridis
 RColorBrewer
@@ -22,7 +76,25 @@ patchwork
 cowplot
 ggtext
 plotly
+highcharter
+echarts4r
+ggiraph
+ggraph
+networkD3
+leaflet
+sf
+
+# Dashboards y aplicaciones interactivas
+shiny
+shinydashboard
+shinydashboardPlus
+bslib
+flexdashboard
+shinyWidgets
 DT
+reactable
+crosstalk
+htmlwidgets
 
 # Tipografías, fuentes y renderizado
 showtext
@@ -31,10 +103,9 @@ systemfonts
 ragg
 fontawesome
 
-# Tablas y reportes
+# Tablas, documentos y reportes
 gt
 flextable
 officer
 knitr
 rmarkdown
-htmlwidgets
