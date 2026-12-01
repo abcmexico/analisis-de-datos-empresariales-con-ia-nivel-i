@@ -39,9 +39,12 @@ El clon es solo la fuente de instalación. No lo coloques dentro de `ChatGPT\MCP
 Copia y pega este bloque completo en PowerShell:
 
 ```powershell
-$fuente = Join-Path $env:USERPROFILE 'Downloads\mcp-r-local-source'
+$descargas = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path
+if ([string]::IsNullOrWhiteSpace($descargas)) { $descargas = Join-Path $env:USERPROFILE 'Downloads' }
+$fuente = Join-Path $descargas 'mcp-r-local-source'
 New-Item -ItemType Directory -Path $fuente -Force | Out-Null
 Set-Location $fuente
+Write-Host "Carpeta de Descargas detectada: $descargas"
 Write-Host "Carpeta de trabajo: $fuente"
 ```
 
@@ -200,6 +203,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
 
