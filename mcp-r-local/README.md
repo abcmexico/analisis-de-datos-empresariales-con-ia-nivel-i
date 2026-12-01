@@ -32,38 +32,41 @@ Puedes hacerlo de cualquiera de estas formas:
 - Presiona `Win + R`, escribe `powershell` y presiona `Enter`.
 - Abre la carpeta donde quieres instalar el MCP, haz clic derecho en un espacio vacío y selecciona **Abrir en Terminal**.
 
-### 2. Encuentra o crea la carpeta ChatGPT
+### 2. Elige una carpeta de trabajo para el clon
+
+El clon es solo la fuente de instalación. No lo coloques dentro de \`ChatGPT\\MCP\`; el instalador copiará cada MCP a su carpeta final.
 
 Copia y pega este bloque completo en PowerShell:
 
-```powershell
-$chatgpt = Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT'
-if (-not (Test-Path -LiteralPath $chatgpt)) {
-  $chatgpt = Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT'
-}
-New-Item -ItemType Directory -Path $chatgpt -Force | Out-Null
-Set-Location $chatgpt
-Write-Host "Carpeta de ChatGPT: $chatgpt"
-```
+\`\`\`powershell
+$fuente = Join-Path $env:USERPROFILE 'Downloads\\mcp-r-local-source'
+New-Item -ItemType Directory -Path $fuente -Force | Out-Null
+Set-Location $fuente
+Write-Host "Carpeta de trabajo: $fuente"
+\`\`\`
 
-El bloque prueba primero la ruta en español `Documentos` y después la ruta en inglés `Documents`.
+Puedes usar otra carpeta si lo prefieres. La instalación final se creará automáticamente en:
+
+\`C:\\Users\\TU_USUARIO\\OneDrive\\Documentos\\ChatGPT\\MCP\\mcp-r-local\`
+
+Si tu OneDrive usa \`Documents\`, el instalador usará esa variante.
 
 ### 3. Clona el repositorio localmente
 
 Si tienes Git instalado, copia y pega:
 
-```powershell
+\`\`\`powershell
 git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia.git
-Set-Location .\analisis-de-datos-empresariales-con-ia\mcp-r-local
-```
+Set-Location .\\analisis-de-datos-empresariales-con-ia\\mcp-r-local
+\`\`\`
 
 Si la carpeta ya existe porque descargaste el ZIP, usa:
 
-```powershell
-Set-Location (Join-Path $chatgpt 'analisis-de-datos-empresariales-con-ia\mcp-r-local')
-```
+\`\`\`powershell
+Set-Location (Join-Path $fuente 'analisis-de-datos-empresariales-con-ia\\mcp-r-local')
+\`\`\`
 
-No ejecutes el servidor directamente desde la página de GitHub. Debe existir como carpeta local.
+El instalador copiará el MCP desde esta carpeta de trabajo a \`ChatGPT\\MCP\\mcp-r-local\`.
 
 ### 4. Comprueba los requisitos
 
@@ -193,4 +196,5 @@ Los prompts y archivos de ventas están en `../ejemplos/clinicas-de-belleza`. Pa
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
