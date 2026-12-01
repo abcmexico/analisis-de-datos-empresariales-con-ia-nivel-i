@@ -155,7 +155,7 @@ El instalador comprobará Node.js y npm, detectará Rscript en PATH o en la inst
 
 Copia la sección generada en `codex-mcp-r-local.toml` a la configuración local de Codex. No reemplaces otras configuraciones MCP existentes.
 
-La configuración apunta al `server.js` que acabas de clonar y a la carpeta privada de entrada. Después reinicia Codex.
+La configuración apunta al `server.js` de la copia instalada en `ChatGPT\MCP\mcp-r-local` y a la carpeta privada de entrada. Después reinicia Codex.
 
 ## Verificación
 
@@ -186,16 +186,21 @@ El archivo debe quedar como:
 Los prompts y archivos de ventas están en `../ejemplos/clinicas-de-belleza`. Para cargar el Excel o CSV del ejemplo, utiliza la URL raw indicada en su README. La herramienta `resumen_csv` sirve para validar la lectura de un CSV local; el análisis ejecutivo se ejecuta con los prompts y el flujo de R definido para el proyecto.
 
 ## Solución de problemas
+El instalador no elimina clones ni directorios de intentos anteriores. Si todavía existe `ChatGPT\analisis-de-datos-empresariales-con-ia`, es una copia histórica; elimínala manualmente después de confirmar que no contiene archivos propios.
+
 
 - **No se encuentra Node.js:** instala Node.js LTS y abre una nueva PowerShell.
 - **No se encuentra Rscript:** `Instalar.ps1` busca la instalación estándar de R y escribe `RSCRIPT` con la ruta absoluta; si R está en otra carpeta, agrega esa carpeta al PATH o ajusta la variable `RSCRIPT` del TOML.
 - **Codex no muestra el servidor:** confirma que copiaste la sección TOML, que la ruta usa barras `/` o una ruta válida de Windows y que reiniciaste Codex.
 - **No se encuentra data.csv:** verifica que el archivo esté en la carpeta de entrada exacta y que se llame `data.csv`.
+- **La fuente está dentro de ChatGPT:** mueve el clon a una carpeta como `Downloads\mcp-r-local-source` y vuelve a ejecutar `Instalar.ps1`. El instalador rechaza fuentes colocadas dentro de `ChatGPT` para evitar copias anidadas.
+- **Aparece el directorio antiguo:** el instalador no lo crea en una ejecución nueva; corresponde a un clon anterior. Elimina solo esa carpeta histórica si no contiene archivos propios.
 - **La herramienta devuelve error:** conserva el mensaje completo y verifica primero `node --version`, `npm --version` y `Rscript --version`.
 
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
 
