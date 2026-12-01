@@ -226,11 +226,11 @@ Un archivo **TOML** es solamente un archivo de texto con instrucciones de config
 1. Abre el archivo que el instalador acaba de crear. Copia y pega este bloque en PowerShell:
 
 ```powershell
-$chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\\Documentos\\ChatGPT'
+$chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT'
 if (-not (Test-Path -LiteralPath $chatgptRoot)) {
-  $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\\Documents\\ChatGPT'
+  $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT'
 }
-notepad (Join-Path $chatgptRoot 'MCP\\mcp-r-local\\codex-mcp-r-local.toml')
+notepad (Join-Path $chatgptRoot 'MCP\mcp-r-local\codex-mcp-r-local.toml')
 ```
 
 2. Se abrirá el Bloc de notas. Copia desde la línea:
@@ -244,7 +244,7 @@ hasta la última línea del archivo. No copies explicaciones adicionales.
 3. Abre la configuración de Codex con este comando:
 
 ```powershell
-notepad (Join-Path $env:USERPROFILE '.codex\\config.toml')
+notepad (Join-Path $env:USERPROFILE '.codex\config.toml')
 ```
 
 4. En la ventana de configuración, ve al final del archivo y pega el bloque copiado. No borres la configuración de otros MCP. Si Windows pregunta si quieres crear el archivo, selecciona **Sí**.
