@@ -40,7 +40,7 @@ Para conservar los originales:
 - instala paquetes con `instalar_paquetes_r`;
 - reporta cualquier discrepancia o error, sin sustituir la salida del MCP con un cálculo del chat.
 
-El MCP verifica el hash de cada entrada antes y después del análisis. Si detecta un cambio, marca el análisis como fallido.
+Durante el análisis R recibe únicamente la copia temporal y las variables de trabajo; no recibe la ruta original configurada por el MCP. El MCP verifica el hash de cada entrada antes y después del análisis. Si detecta un cambio, marca el análisis como fallido.
 
 ### Herramientas disponibles
 
@@ -266,6 +266,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
 
