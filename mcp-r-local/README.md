@@ -34,39 +34,39 @@ Puedes hacerlo de cualquiera de estas formas:
 
 ### 2. Elige una carpeta de trabajo para el clon
 
-El clon es solo la fuente de instalación. No lo coloques dentro de \`ChatGPT\\MCP\`; el instalador copiará cada MCP a su carpeta final.
+El clon es solo la fuente de instalación. No lo coloques dentro de `ChatGPT\MCP`; el instalador copiará cada MCP a su carpeta final.
 
 Copia y pega este bloque completo en PowerShell:
 
-\`\`\`powershell
-$fuente = Join-Path $env:USERPROFILE 'Downloads\\mcp-r-local-source'
+```powershell
+$fuente = Join-Path $env:USERPROFILE 'Downloads\mcp-r-local-source'
 New-Item -ItemType Directory -Path $fuente -Force | Out-Null
 Set-Location $fuente
 Write-Host "Carpeta de trabajo: $fuente"
-\`\`\`
+```
 
 Puedes usar otra carpeta si lo prefieres. La instalación final se creará automáticamente en:
 
-\`C:\\Users\\TU_USUARIO\\OneDrive\\Documentos\\ChatGPT\\MCP\\mcp-r-local\`
+`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local`
 
-Si tu OneDrive usa \`Documents\`, el instalador usará esa variante.
+Si tu OneDrive usa `Documents`, el instalador usará esa variante.
 
 ### 3. Clona el repositorio localmente
 
 Si tienes Git instalado, copia y pega:
 
-\`\`\`powershell
+```powershell
 git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia.git
-Set-Location .\\analisis-de-datos-empresariales-con-ia\\mcp-r-local
-\`\`\`
+Set-Location .\analisis-de-datos-empresariales-con-ia\mcp-r-local
+```
 
 Si la carpeta ya existe porque descargaste el ZIP, usa:
 
-\`\`\`powershell
-Set-Location (Join-Path $fuente 'analisis-de-datos-empresariales-con-ia\\mcp-r-local')
-\`\`\`
+```powershell
+Set-Location (Join-Path $fuente 'analisis-de-datos-empresariales-con-ia\mcp-r-local')
+```
 
-El instalador copiará el MCP desde esta carpeta de trabajo a \`ChatGPT\\MCP\\mcp-r-local\`.
+El instalador copiará el MCP desde esta carpeta de trabajo a `ChatGPT\MCP\mcp-r-local`.
 
 ### 4. Comprueba los requisitos
 
@@ -196,5 +196,6 @@ Los prompts y archivos de ventas están en `../ejemplos/clinicas-de-belleza`. Pa
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
