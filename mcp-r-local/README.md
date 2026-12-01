@@ -57,12 +57,21 @@ El MCP verifica el hash de cada entrada antes y después del análisis. Si detec
 
 ### Paquetes iniciales
 
-El instalador lee `paquetes-base-r.txt` e instala una base persistente para datos, Excel, tablas, reportes, gráficos, paletas y tipografías. Incluye, entre otros:
+El instalador lee `paquetes-base-r.txt` e instala los paquetes en la biblioteca persistente `R-library`. La lista cubre:
 
-- Datos: `tidyverse`, `data.table`, `readxl`, `openxlsx`, `writexl`, `jsonlite`, `janitor`, `lubridate`, `broom`.
-- Gráficas y paletas: `ggplot2`, `scales`, `viridis`, `RColorBrewer`, `colorspace`, `paletteer`, `ggsci`, `ggrepel`, `patchwork`, `cowplot`, `ggtext`, `plotly`, `DT`.
-- Fuentes y renderizado: `showtext`, `sysfonts`, `systemfonts`, `ragg`, `fontawesome`.
-- Tablas y reportes: `gt`, `flextable`, `officer`, `knitr`, `rmarkdown`, `htmlwidgets`.
+- Datos y preparación: `tidyverse`, `data.table`, `readxl`, `openxlsx`, `writexl`, `jsonlite`, `janitor`, `lubridate`, `tidymodels`.
+- Hipótesis e inferencia: `rstatix`, `infer`, `effectsize`, `emmeans`, `multcomp`, `coin`, `pwr`, `DescTools`, `psych`.
+- Regresiones y modelos: `car`, `lmtest`, `sandwich`, `glmnet`, `lme4`, `nlme`, `performance`, `parameters`, `forecast`, `tsibble`, `fable`, `feasts`.
+- Distribuciones: `fitdistrplus`, `actuar`, `extraDistr`, `SuppDists`, `distributional`.
+- Correlaciones: `corrr`, `Hmisc`, `ggcorrplot`, `corrplot`.
+- DOE: `DoE.base`, `FrF2`, `rsm`, `AlgDesign`, `agricolae`.
+- Gráficas, paletas y mapas: `ggplot2`, `lattice`, `scales`, `viridis`, `RColorBrewer`, `colorspace`, `paletteer`, `ggsci`, `ggrepel`, `patchwork`, `cowplot`, `ggtext`, `plotly`, `highcharter`, `echarts4r`, `ggiraph`, `ggraph`, `networkD3`, `leaflet`, `sf`.
+- Dashboards interactivos: `shiny`, `shinydashboard`, `shinydashboardPlus`, `bslib`, `flexdashboard`, `shinyWidgets`, `DT`, `reactable`, `crosstalk`, `htmlwidgets`.
+- Fuentes y tipografías: `showtext`, `sysfonts`, `systemfonts`, `ragg`, `fontawesome`.
+- Tablas y reportes: `gt`, `flextable`, `officer`, `knitr`, `rmarkdown`.
+
+La instalación inicial puede tardar y requiere conexión a CRAN. Los paquetes se reutilizan en ejecuciones posteriores. Si hace falta otro paquete CRAN, el agente debe usar `instalar_paquetes_r`; no debe ejecutar `install.packages` dentro de `analizar_r`.
+
 
 ## Requisitos
 
@@ -257,6 +266,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
 
 
 
