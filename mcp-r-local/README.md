@@ -217,11 +217,41 @@ El instalador comprobará Node.js y npm, detectará Rscript en PATH o en la inst
 
 `C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada`
 
-### 6. Configura Codex
+### 6. Conecta el MCP con Codex
 
-Copia la sección generada en `codex-mcp-r-local.toml` a la configuración local de Codex. No reemplaces otras configuraciones MCP existentes.
+Este paso le dice a Codex dónde está el MCP. No tienes que iniciar el servidor manualmente.
 
-La configuración apunta al `server.js` de la copia instalada en `ChatGPT\MCP\mcp-r-local` y a la carpeta privada de entrada. Después reinicia Codex.
+Un archivo **TOML** es solamente un archivo de texto con instrucciones de configuración. Haz lo siguiente:
+
+1. Abre el archivo que el instalador acaba de crear. Copia y pega este bloque en PowerShell:
+
+```powershell
+$chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\\Documentos\\ChatGPT'
+if (-not (Test-Path -LiteralPath $chatgptRoot)) {
+  $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\\Documents\\ChatGPT'
+}
+notepad (Join-Path $chatgptRoot 'MCP\\mcp-r-local\\codex-mcp-r-local.toml')
+```
+
+2. Se abrirá el Bloc de notas. Copia desde la línea:
+
+```text
+[mcp_servers.mcp-r-local]
+```
+
+hasta la última línea del archivo. No copies explicaciones adicionales.
+
+3. Abre la configuración de Codex con este comando:
+
+```powershell
+notepad (Join-Path $env:USERPROFILE '.codex\\config.toml')
+```
+
+4. En la ventana de configuración, ve al final del archivo y pega el bloque copiado. No borres la configuración de otros MCP. Si Windows pregunta si quieres crear el archivo, selecciona **Sí**.
+
+5. Guarda el archivo con **Ctrl + S**, cierra el Bloc de notas y reinicia Codex: ciérralo por completo y vuelve a abrirlo.
+
+Si ya existe un bloque llamado `[mcp_servers.mcp-r-local]`, reemplaza ese bloque por el nuevo. No lo pegues dos veces.
 
 ## Verificación
 
