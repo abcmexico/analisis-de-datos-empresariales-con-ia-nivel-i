@@ -4,7 +4,7 @@
 
 Eres el dueño de una cadena de clínicas de belleza. Recibiste un reporte ejecutivo sobre el desempeño de tus sucursales y necesitas saber si puedes utilizarlo para tomar decisiones. Quieres evitar conclusiones incorrectas y asegurarte de que las cifras, gráficas y recomendaciones sean confiables.
 
-Recibirás el HTML generado por el Prompt 1 y, cuando esté disponible, el archivo de datos original desde:
+Utiliza el HTML generado por el Prompt 1 y, cuando esté disponible, el archivo de datos original desde:
 
 `https://raw.githubusercontent.com/abcmexico/mcp-analisis-de-datos/main/ejemplos/clinicas-de-belleza/2026%20-%20Ventas%20de%20cl%C3%ADnicas%20de%20belleza.xlsx`
 
