@@ -4,42 +4,74 @@
 
 Este paquete instala un servidor MCP local llamado `mcp-r-local`. El servidor funciona por `stdio`, por lo que Codex inicia y detiene el proceso automáticamente. No necesitas abrir una consola ni iniciar el servidor manualmente.
 
-Incluye dos herramientas:
+Incluye herramientas de diagnóstico, análisis y resultados:
 
-- `resumen_csv`: lee `data.csv` y devuelve filas, encabezados, suma y mediana.
-- `prueba_r`: ejecuta Rscript y devuelve versión de R, filas, suma y mediana.
+- `listar_entradas`, `inspeccionar_csv`: descubrir y revisar datos.
+- `instalar_paquetes_r`: ampliar capacidades de R en la biblioteca persistente del MCP.
+- `analizar_r`: ejecutar análisis R avanzado sobre copias temporales.
+- `listar_salidas`, `leer_salida`: revisar resultados generados.
+- `resumen_csv`, `prueba_r`: comprobaciones de lectura y conexión con R.
 
 ## Instrucciones para el agente
 
-### Propósito actual
+### Propósito
 
-Este MCP es una herramienta de verificación local y reproducible. En la versión actual no es un motor de análisis general: solo expone `resumen_csv` y `prueba_r`.
+Este MCP permite análisis R avanzados sobre copias temporales de los archivos autorizados. Los originales permanecen fuera del espacio de escritura del análisis. El agente puede instalar paquetes CRAN en la biblioteca persistente del MCP y reutilizarlos en análisis posteriores.
 
-### Protocolo obligatorio
+### Flujo recomendado
 
-Cuando el usuario pida validar el MCP o comprobar un archivo:
+1. Usa `listar_entradas` para conocer los archivos disponibles.
+2. Usa `inspeccionar_csv` para revisar columnas, tipos, faltantes y una muestra sin modificar la entrada.
+3. Si falta una capacidad, usa `instalar_paquetes_r` con los paquetes CRAN necesarios. La instalación queda en `R-library` y no afecta la instalación global de R.
+4. Ejecuta `analizar_r` con el código R del análisis. El agente puede usar `input_dir`, `input_files`, `data` y `output_dir`. El MCP copia las entradas a un espacio temporal y guarda resultados en `salidas`.
+5. Usa `listar_salidas` y `leer_salida` para revisar resultados de texto y tablas.
+6. Usa `resumen_csv` y `prueba_r` como comprobaciones de salud o para contrastar cifras, no como sustitutos del análisis avanzado.
 
-1. Invoca `resumen_csv` sin argumentos. La herramienta usa el `data.csv` de la carpeta configurada por `MCP_R_LOCAL_INPUT`.
-2. Invoca `prueba_r` sin argumentos. La herramienta ejecuta Rscript sobre el mismo archivo.
-3. Reporta la salida de ambas llamadas, incluyendo filas, encabezados, suma, mediana y versión de R.
-4. Compara las filas, suma y mediana obtenidas por ambas herramientas. Si no coinciden, informa la discrepancia y no la corrijas con un cálculo del chat.
-5. Si una llamada devuelve error, conserva el mensaje completo y diagnostica el entorno antes de afirmar que el MCP funciona.
-6. No sustituyas una llamada MCP por un cálculo propio o una respuesta inventada.
+### Libertad de análisis
 
-### Integridad y seguridad
+`analizar_r` permite estadística descriptiva e inferencial, limpieza, transformaciones, joins entre archivos copiados, visualizaciones, modelos, tablas, reportes y cualquier otro análisis R compatible con los paquetes instalados.
 
-- Las herramientas actuales leen el archivo; no deben modificar, eliminar ni sobrescribir el original.
-- Usa la carpeta de entrada configurada. No inventes rutas ni pases una carpeta fuera del espacio autorizado.
-- No incluyas credenciales, datos personales no autorizados ni archivos confidenciales.
-- Para un análisis futuro, trabaja sobre una copia y guarda resultados derivados en una carpeta de salida separada.
-- Si el usuario solicita filtros, agrupaciones, gráficas, modelos, joins o un análisis R arbitrario, explica que la versión actual todavía no expone esas operaciones. No afirmes que fueron ejecutadas.
+Para conservar los originales:
 
-### Capacidad de cada herramienta
+- usa rutas relativas mediante `input_dir` e `input_files`;
+- escribe archivos derivados únicamente dentro de `output_dir`;
+- no uses rutas absolutas;
+- no uses `file.remove`, `file.rename`, `file.copy`, `system`, `system2`, `shell`, `setwd`, `download.file`, `source` ni `install.packages` dentro de `analizar_r`;
+- instala paquetes con `instalar_paquetes_r`;
+- reporta cualquier discrepancia o error, sin sustituir la salida del MCP con un cálculo del chat.
 
-| Herramienta | Úsala para | No la uses para |
-| --- | --- | --- |
-| `resumen_csv` | Confirmar lectura de `data.csv`, encabezados, filas, suma y mediana de la primera columna numérica. | Analizar todas las columnas, crear gráficas o interpretar un caso de negocio completo. |
-| `prueba_r` | Confirmar que Node puede iniciar Rscript y que R lee el mismo CSV. | Ejecutar código R arbitrario, escribir archivos o modificar datos. |
+Durante el análisis R recibe únicamente la copia temporal y las variables de trabajo; no recibe la ruta original configurada por el MCP. El MCP verifica el hash de cada entrada antes y después del análisis. Si detecta un cambio, marca el análisis como fallido.
+
+### Herramientas disponibles
+
+| Herramienta | Uso |
+| --- | --- |
+| `listar_entradas` | Lista archivos disponibles en la entrada autorizada. |
+| `inspeccionar_csv` | Revisa estructura, tipos aproximados, faltantes y muestra de un CSV. |
+| `instalar_paquetes_r` | Instala y conserva paquetes CRAN en `R-library`. |
+| `analizar_r` | Ejecuta análisis R avanzado sobre copias temporales y devuelve la carpeta de resultados. |
+| `listar_salidas` | Lista los resultados generados. |
+| `leer_salida` | Lee archivos de texto generados dentro de `salidas`. |
+| `resumen_csv` | Calcula suma y mediana de la primera columna numérica para una comprobación rápida. |
+| `prueba_r` | Verifica que Node puede iniciar Rscript y leer el CSV. |
+
+### Paquetes iniciales
+
+El instalador lee `paquetes-base-r.txt` e instala los paquetes en la biblioteca persistente `R-library`. La lista cubre:
+
+- Datos y preparación: `tidyverse`, `data.table`, `readxl`, `openxlsx`, `writexl`, `jsonlite`, `janitor`, `lubridate`, `tidymodels`.
+- Hipótesis e inferencia: `rstatix`, `infer`, `effectsize`, `emmeans`, `multcomp`, `coin`, `pwr`, `DescTools`, `psych`.
+- Regresiones y modelos: `car`, `lmtest`, `sandwich`, `glmnet`, `lme4`, `nlme`, `performance`, `parameters`, `forecast`, `tsibble`, `fable`, `feasts`.
+- Distribuciones: `fitdistrplus`, `actuar`, `extraDistr`, `SuppDists`, `distributional`.
+- Correlaciones: `corrr`, `Hmisc`, `ggcorrplot`, `corrplot`.
+- DOE: `DoE.base`, `FrF2`, `rsm`, `AlgDesign`, `agricolae`.
+- Gráficas, paletas y mapas: `ggplot2`, `lattice`, `scales`, `viridis`, `RColorBrewer`, `colorspace`, `paletteer`, `ggsci`, `ggrepel`, `patchwork`, `cowplot`, `ggtext`, `plotly`, `highcharter`, `echarts4r`, `ggiraph`, `ggraph`, `networkD3`, `leaflet`, `sf`.
+- Dashboards interactivos: `shiny`, `shinydashboard`, `shinydashboardPlus`, `bslib`, `flexdashboard`, `shinyWidgets`, `DT`, `reactable`, `crosstalk`, `htmlwidgets`.
+- Fuentes y tipografías: `showtext`, `sysfonts`, `systemfonts`, `ragg`, `fontawesome`.
+- Tablas y reportes: `gt`, `flextable`, `officer`, `knitr`, `rmarkdown`.
+
+La instalación inicial puede tardar y requiere conexión a CRAN. Los paquetes se reutilizan en ejecuciones posteriores. Si hace falta otro paquete CRAN, el agente debe usar `instalar_paquetes_r`; no debe ejecutar `install.packages` dentro de `analizar_r`.
+
 
 ## Requisitos
 
@@ -234,6 +266,9 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 ## Seguridad
 
 Usa únicamente archivos autorizados. La carpeta de entrada es local y privada. No incluyas credenciales, datos personales ni información confidencial en el repositorio o en los archivos de prueba.
+
+
+
 
 
 

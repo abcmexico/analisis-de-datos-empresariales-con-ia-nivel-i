@@ -6,6 +6,8 @@ if (-not (Test-Path -LiteralPath $chatgptRoot)) {
 }
 $mcpRoot = Join-Path $chatgptRoot 'MCP\mcp-r-local'
 $inputDir = Join-Path $mcpRoot 'entrada'
+$outputDir = Join-Path $mcpRoot 'salidas'
+$rLibrary = Join-Path $mcpRoot 'R-library'
 
 function FullPath([string]$value) {
   return [IO.Path]::GetFullPath($value).TrimEnd('\')
@@ -87,21 +89,44 @@ try {
   Pop-Location
 }
 
+$basePackagesFile = Join-Path $mcpRoot 'paquetes-base-r.txt'
+if (Test-Path -LiteralPath $basePackagesFile) {
+  $rPackages = @(Get-Content -LiteralPath $basePackagesFile | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+  if ($rPackages.Count -gt 0) {
+    New-Item -ItemType Directory -Path $rLibrary -Force | Out-Null
+    Write-Host "Instalando paquetes R base en: $rLibrary" -ForegroundColor Yellow
+    $rPackageScript = "args <- commandArgs(trailingOnly=TRUE); lib <- Sys.getenv('R_LIBS_USER'); dir.create(lib, recursive=TRUE, showWarnings=FALSE); missing <- args[!vapply(args, requireNamespace, logical(1), quietly=TRUE)]; if (length(missing) > 0) install.packages(missing, lib=lib, repos='https://cloud.r-project.org', dependencies=NA)"
+    $previousRLibs = $env:R_LIBS_USER
+    $env:R_LIBS_USER = $rLibrary
+    try {
+      & $rscriptPath --vanilla -e $rPackageScript $rPackages
+      if ($LASTEXITCODE -ne 0) { throw "La instalación de paquetes R terminó con código $LASTEXITCODE" }
+    } finally {
+      $env:R_LIBS_USER = $previousRLibs
+    }
+  }
+}
+
 $config = Join-Path $mcpRoot 'codex-mcp-r-local.toml'
 $server = Join-Path $mcpRoot 'server.js'
 $serverToml = $server.Replace('\', '/')
 $inputToml = $inputDir.Replace('\', '/')
+$outputToml = $outputDir.Replace('\', '/')
+$libraryToml = $rLibrary.Replace('\', '/')
 $rscriptToml = $rscriptPath.Replace('\', '/')
 $text = @"
 # Copia esta sección a tu configuración local de Codex.
 [mcp_servers.mcp-r-local]
 command = "node"
 args = ["$serverToml"]
-env = { MCP_R_LOCAL_INPUT = "$inputToml", RSCRIPT = "$rscriptToml" }
+env = { MCP_R_LOCAL_INPUT = "$inputToml", MCP_R_LOCAL_OUTPUT = "$outputToml", MCP_R_LOCAL_R_LIBRARY = "$libraryToml", RSCRIPT = "$rscriptToml" }
 "@
 Set-Content -LiteralPath $config -Value $text -Encoding utf8
 Write-Host "Entrada preparada en: $inputDir" -ForegroundColor Green
+Write-Host "Resultados en: $outputDir" -ForegroundColor Green
+Write-Host "Biblioteca R persistente en: $rLibrary" -ForegroundColor Green
 Write-Host "Servidor instalado en: $mcpRoot" -ForegroundColor Green
 Write-Host "Configuración generada en: $config" -ForegroundColor Green
 Write-Host 'Siguiente paso: copia la sección del archivo TOML a tu configuración local de Codex y reinicia Codex.' -ForegroundColor Green
+
 
