@@ -175,6 +175,9 @@ async function runAnalysis(code, inputFiles) {
       cwd: staged.workDir,
       env: {
         R_LIBS_USER: rLibrary,
+        MCP_R_LOCAL_INPUT: staged.stagedInput,
+        MCP_R_LOCAL_OUTPUT: analysisOutput,
+        MCP_R_LOCAL_R_LIBRARY: rLibrary,
         MCP_ANALYSIS_INPUT_DIR: staged.stagedInput,
         MCP_ANALYSIS_OUTPUT_DIR: analysisOutput,
         MCP_ANALYSIS_INPUT_FILES: inputFiles.join("\n")
@@ -201,7 +204,7 @@ async function installRPackages(packages) {
   await fs.mkdir(rLibrary, { recursive: true });
   const script = "args <- commandArgs(trailingOnly=TRUE); dir.create(Sys.getenv('R_LIBS_USER'), recursive=TRUE, showWarnings=FALSE); install.packages(args, lib=Sys.getenv('R_LIBS_USER'), repos='https://cloud.r-project.org', dependencies=NA)";
   const result = await runProcess(rscriptCommand, ["--vanilla", "-e", script, ...packages], {
-    env: { R_LIBS_USER: rLibrary },
+    env: { R_LIBS_USER: rLibrary, MCP_R_LOCAL_INPUT: "" },
     timeoutMs: 30 * 60 * 1000
   });
   return { library: rLibrary, packages, stdout: result.stdout, stderr: result.stderr };
