@@ -1,0 +1,9 @@
+"alternativa","tipo","ingreso_esperado","costos_esperados","valor_proxy_esperado","variacion_esperada","ranking"
+"Recuperación focal de 3 débiles","Intervenir",4684489.310875,47220.741975,4637268.5689,0.0139373514104646,1
+"Mantener todas","Mantener",4620097.39,0,4620097.39,0,2
+"Especializar 2 clínicas débiles","Especializar",4635458.065,34910.625,4600547.44,0.00332475134252519,3
+"Reubicar 1 clínica","Reubicar",4561627.828,10963.042875,4550664.785125,-0.012655482571981,4
+"Híbrida: cerrar 1 + reinvertir en 2","Híbrida",4597247.08,50144.220075,4547102.859925,-0.00494585028650218,5
+"Cerrar 2 clínicas","Cerrar 2",4452526.39,31419.5625,4421106.8275,-0.0362700146457302,6
+"Cerrar 3 por menor venta","Alternativa",4379389.6,45132.710625,4334256.889375,-0.0521001549709756,7
+"Cerrar 3 clínicas","Cerrar 3",4276673.812,64391.920875,4212281.891125,-0.0743325408558108,8
