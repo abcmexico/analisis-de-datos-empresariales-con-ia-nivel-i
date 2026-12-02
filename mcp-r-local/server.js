@@ -352,7 +352,7 @@ async function stageInputFiles(inputFiles) {
 }
 
 function assertSafeAnalysisCode(code) {
-  const forbidden = /\b(file\.remove|file\.rename|file\.copy|file\.create|unlink|system|system2|shell|setwd|download\.file|install\.packages|source)\s*\(/i;
+  const forbidden = /\b(file\.remove|file\.rename|file\.copy|file\.create|unlink|system|system2|shell|setwd|download\.file|install\.packages|source|rstudioapi::restartSession|rstudioapi::sendToConsole|quit|q)\s*\(/i;
   if (forbidden.test(code)) {
     throw new Error("El código contiene una operación bloqueada. Usa instalar_paquetes_r para paquetes y escribe resultados únicamente en output_dir.");
   }
@@ -427,6 +427,164 @@ async function runRCheck(inputDir) {
   });
   return result.stdout;
 }
+
+
+server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y conexión con RStudio. No modifica datos ni inicia procesos.", {}, async () => {
+  try {
+    await fs.mkdir(runtimeRoot, { recursive: true });
+    const rVersion = await runProcess(rscriptCommand, ["--version"], { timeoutMs: 20 * 1000 }).catch(error => ({ stdout: "", stderr: error.message }));
+    const rstudio = await getRStudioHealth();
+    const installationOk = await Promise.all([
+      fs.access(path.join(packageRoot, "server.js")),
+      fs.access(path.join(packageRoot, "package.json")),
+      fs.access(inputRoot),
+      fs.access(outputRoot),
+      fs.access(rLibrary)
+    ]).then(() => true).catch(() => false);
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      stage: "health_check",
+      server_name: "mcp-r-local",
+      package_name: "mcp-r-local",
+      release: "0.5.0",
+      package_root: packageRoot,
+      server_module: path.join(packageRoot, "server.js"),
+      rscript: rscriptCommand,
+      r_version: (rVersion.stdout || rVersion.stderr || "").trim(),
+      installation_ok: installationOk,
+      configured: true,
+      runtime_ready: true,
+      integration_active: rstudio.integration_active,
+      rstudio: rstudio.rstudio,
+      next_action: rstudio.next_action
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "health_check", message: error.message, next_action: "Revisa doctor.ps1 -CheckOnly." }, null, 2) }] };
+  }
+});
+
+server.tool("mcp_r_local_capabilities", "Devuelve las capacidades analíticas y los paquetes base disponibles para el agente.", {}, async () => {
+  try {
+    const file = path.join(packageRoot, "paquetes-base-r.txt");
+    const lines = (await fs.readFile(file, "utf8")).split(/\r?\n/);
+    const categories = {};
+    let category = "Otros";
+    for (const line of lines) {
+      const value = line.trim();
+      if (!value) continue;
+      if (value.startsWith("#")) {
+        category = value.replace(/^#+\s*/, "");
+        categories[category] ||= [];
+      } else {
+        categories[category] ||= [];
+        categories[category].push(value);
+      }
+    }
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      server_name: "mcp-r-local",
+      release: "0.5.0",
+      modes: ["headless_rscript", "rstudio_visible"],
+      capabilities: ["descriptive", "inferential", "regression", "distributions", "correlations", "doe", "visualization", "dashboards", "reports"],
+      package_categories: categories
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "capabilities", message: error.message, next_action: "Reinstala el paquete desde GitHub." }, null, 2) }] };
+  }
+});
+
+server.tool("rstudio_health_check", "Detecta RStudio Desktop visible, sesiones ocultas y estado del puente administrado. Nunca cierra procesos.", {}, async () => {
+  try {
+    return { content: [{ type: "text", text: JSON.stringify(await getRStudioHealth(), null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "rstudio_health_check", message: error.message, next_action: "Revisa la instalación de RStudio Desktop." }, null, 2) }] };
+  }
+});
+
+server.tool("rstudio_start_visible_session", "Abre una sesión administrada y visible de RStudio. Si detecta una sesión existente sin puente, primero devuelve una solicitud de confirmación; nunca cierra una sesión silenciosamente.", {
+  confirm: z.boolean().default(false).describe("Usa true solo después de confirmar que se puede cerrar la sesión detectada.")
+}, async ({ confirm }) => {
+  try {
+    const current = await getRStudioHealth();
+    if (current.rstudio.visible && current.rstudio.bridge_active) {
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "ready", already_ready: true, next_action: "Usa analizar_rstudio." }, null, 2) }] };
+    }
+    if (current.rstudio.process_state.any_running && !confirm) {
+      return { content: [{ type: "text", text: JSON.stringify({
+        ok: false,
+        stage: "confirmation_required",
+        requires_confirmation: true,
+        process_state: current.rstudio.process_state,
+        message: "Se detectó RStudio o una sesión R abierta sin el puente administrado.",
+        consequence: "Se cerrarán los procesos detectados y se abrirá una sesión administrada nueva. Guarda cualquier trabajo antes de confirmar.",
+        next_action: "Vuelve a invocar rstudio_start_visible_session con confirm=true después de confirmar."
+      }, null, 2) }] };
+    }
+    let closed = null;
+    if (current.rstudio.process_state.any_running && confirm) {
+      closed = await stopRStudioProcesses(current.rstudio.process_state);
+    }
+    const executable = await findRStudioExecutable();
+    if (!executable) {
+      return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "locate_rstudio", message: "No se encontró RStudio Desktop.", next_action: "Instala RStudio Desktop o define RSTUDIO_EXE." }, null, 2) }] };
+    }
+    await fs.mkdir(rstudioRequestRoot, { recursive: true });
+    const env = {
+      ...process.env,
+      MCP_R_LOCAL_BRIDGE_DIR: rstudioRoot,
+      MCP_R_LOCAL_BRIDGE_SCRIPT: rstudioBridgeScript,
+      R_PROFILE_USER: rstudioProfile,
+      R_LIBS_USER: rLibrary
+    };
+    const child = spawn(executable, [rstudioProject], { detached: true, windowsHide: false, stdio: "ignore", env });
+    child.unref();
+    const ready = await waitForBridge();
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: ready.rstudio.bridge_active,
+      stage: ready.rstudio.bridge_active ? "ready" : "start_timeout",
+      closed,
+      process_state: ready.rstudio.process_state,
+      bridge: ready.rstudio.bridge,
+      next_action: ready.rstudio.bridge_active
+        ? "RStudio está listo; usa analizar_rstudio."
+        : "RStudio se abrió, pero el puente no respondió. Revisa el log y no repitas automáticamente."
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "start_rstudio", message: error.message, next_action: "Ejecuta rstudio_health_check y revisa el estado antes de reintentar." }, null, 2) }] };
+  }
+});
+
+server.tool("rstudio_reset_stale_session", "Cierra solo procesos ocultos de RStudio/R que el diagnóstico considere huérfanos. Nunca cierra una ventana visible.", {
+  confirm: z.boolean().default(false).describe("Debe ser true después de revisar los PID informados por rstudio_health_check.")
+}, async ({ confirm }) => {
+  try {
+    const health = await getRStudioHealth();
+    if (health.rstudio.process_state.visible) {
+      return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "reset_blocked", message: "Existe una ventana visible; usa rstudio_start_visible_session y confirma explícitamente si deseas reemplazarla.", next_action: "No se cerró ningún proceso." }, null, 2) }] };
+    }
+    if (!health.rstudio.process_state.any_running) {
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "reset_not_needed", message: "No se detectaron procesos ocultos de RStudio.", next_action: "Usa rstudio_start_visible_session." }, null, 2) }] };
+    }
+    if (!confirm) {
+      return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "confirmation_required", requires_confirmation: true, process_state: health.rstudio.process_state, next_action: "Vuelve a llamar con confirm=true después de confirmar." }, null, 2) }] };
+    }
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "reset", reset: await stopRStudioProcesses(health.rstudio.process_state), next_action: "Usa rstudio_start_visible_session." }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "reset", message: error.message, next_action: "No reintentes hasta revisar el estado." }, null, 2) }] };
+  }
+});
+
+server.tool("analizar_rstudio", "Ejecuta R mediante la consola visible de RStudio, usando copias temporales, y verifica el historial de la consola y la integridad del original.", {
+  code: z.string().min(1).max(100000).describe("Código R del análisis. Usa input_dir, input_files, data y output_dir; no uses rutas absolutas ni operaciones del sistema."),
+  input_files: z.array(z.string().min(1)).max(50).default(["data.csv"]).describe("Archivos relativos dentro de la entrada configurada.")
+}, async ({ code, input_files }) => {
+  try {
+    const result = await runRStudioAnalysis(code, input_files);
+    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "analizar_rstudio", message: error.message, next_action: "Revisa rstudio_health_check, la carpeta de salida y los logs antes de reintentar." }, null, 2) }] };
+  }
+});
 
 server.tool("listar_entradas", "Lista los archivos disponibles en la carpeta de entrada configurada. Úsala antes de elegir archivos para analizar.", {}, async () => {
   try {
