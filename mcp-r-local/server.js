@@ -163,6 +163,20 @@ async function findRStudioExecutable() {
   return null;
 }
 
+async function readCodexConfiguration() {
+  const configPath = path.join(os.homedir(), ".codex", "config.toml");
+  try {
+    const content = await fs.readFile(configPath, "utf8");
+    return {
+      path: configPath,
+      exists: true,
+      configured: content.includes("[mcp_servers.mcp-r-local]")
+    };
+  } catch {
+    return { path: configPath, exists: false, configured: false };
+  }
+}
+
 async function readRStudioBridgeState() {
   try {
     const stat = await fs.stat(rstudioStateFile);
@@ -434,6 +448,7 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
     await fs.mkdir(runtimeRoot, { recursive: true });
     const rVersion = await runProcess(rscriptCommand, ["--version"], { timeoutMs: 20 * 1000 }).catch(error => ({ stdout: "", stderr: error.message }));
     const rstudio = await getRStudioHealth();
+    const codex = await readCodexConfiguration();
     const installationOk = await Promise.all([
       fs.access(path.join(packageRoot, "server.js")),
       fs.access(path.join(packageRoot, "package.json")),
@@ -452,7 +467,8 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
       rscript: rscriptCommand,
       r_version: (rVersion.stdout || rVersion.stderr || "").trim(),
       installation_ok: installationOk,
-      configured: true,
+      configured: codex.configured,
+      codex_configuration: codex,
       runtime_ready: true,
       integration_active: rstudio.integration_active,
       rstudio: rstudio.rstudio,
