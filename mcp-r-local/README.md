@@ -39,12 +39,12 @@ Este MCP permite análisis R avanzados sobre copias temporales de los archivos a
 
 Cuando el usuario pida trabajar en RStudio, el agente debe:
 
-1. Invocar \`rstudio_health_check\`.
-2. Si RStudio está cerrado, invocar \`rstudio_start_visible_session\`.
+1. Invocar `rstudio_health_check`.
+2. Si RStudio está cerrado, invocar `rstudio_start_visible_session`.
 3. Si existe una sesión visible o invisible sin puente, informar los procesos detectados y solicitar confirmación.
 4. Solo después de la confirmación, cerrar esa sesión y abrir una sesión administrada nueva.
-5. Ejecutar el análisis con \`analizar_rstudio\`.
-6. Comprobar \`history_verified: true\` y \`original_integrity: "verified"\`.
+5. Ejecutar el análisis con `analizar_rstudio`.
+6. Comprobar `history_verified: true` y `original_integrity: "verified"`.
 
 No se debe ejecutar primero el análisis con Rscript o manualmente en RStudio para después intentar reproducirlo mediante el MCP.
 
@@ -67,14 +67,14 @@ Durante el análisis R recibe únicamente la copia temporal y las variables de t
 
 | Herramienta | Uso |
 | --- | --- |
-| \`mcp_r_local_health_check\` | Diagnostica instalación, runtime y conexión con RStudio. |
-| \`mcp_r_local_capabilities\` | Informa capacidades y paquetes base. |
-| \`rstudio_health_check\` | Detecta RStudio visible, sesiones ocultas y puente activo. |
-| \`rstudio_start_visible_session\` | Abre la sesión administrada; solicita confirmación si debe cerrar otra. |
-| \`rstudio_reset_stale_session\` | Recupera procesos ocultos con confirmación. |
-| \`analizar_rstudio\` | Ejecuta código por la consola visible y verifica historial y originales. |
-| \`mcp_r_local_update_from_github\` | Actualiza con respaldo y diagnóstico. |
-| \`mcp_r_local_recover\` | Recupera un respaldo validado. |
+| `mcp_r_local_health_check` | Diagnostica instalación, runtime y conexión con RStudio. |
+| `mcp_r_local_capabilities` | Informa capacidades y paquetes base. |
+| `rstudio_health_check` | Detecta RStudio visible, sesiones ocultas y puente activo. |
+| `rstudio_start_visible_session` | Abre la sesión administrada; solicita confirmación si debe cerrar otra. |
+| `rstudio_reset_stale_session` | Recupera procesos ocultos con confirmación. |
+| `analizar_rstudio` | Ejecuta código por la consola visible y verifica historial y originales. |
+| `mcp_r_local_update_from_github` | Actualiza con respaldo y diagnóstico. |
+| `mcp_r_local_recover` | Recupera un respaldo validado. |
 | `listar_entradas` | Lista archivos disponibles en la entrada autorizada. |
 | `inspeccionar_csv` | Revisa estructura, tipos aproximados, faltantes y muestra de un CSV. |
 | `instalar_paquetes_r` | Instala y conserva paquetes CRAN en `R-library`. |
