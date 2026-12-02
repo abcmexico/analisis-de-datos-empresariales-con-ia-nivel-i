@@ -323,6 +323,7 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 
 
 - **No se encuentra Node.js:** instala Node.js LTS y abre una nueva PowerShell.
+- **npm informa un error de certificado:** `Instalar.ps1` detecta si tu versión de Node admite `--use-system-ca` y usa el almacén de certificados de Windows manteniendo TLS. Si tu Node es antiguo, actualiza a Node.js LTS; no desactives `strict-ssl`.
 - **No se encuentra Rscript:** `Instalar.ps1` busca la instalación estándar, verifica `Rscript --version`, agrega su carpeta al PATH cuando es posible y escribe `RSCRIPT` con la ruta absoluta. Si R está en otra carpeta, agrégala al PATH o ajusta `RSCRIPT` en el TOML.
 - **Codex no muestra el servidor:** confirma que copiaste la sección TOML, que la ruta usa barras `/` o una ruta válida de Windows y que reiniciaste Codex.
 - **No se encuentra data.csv:** verifica que el archivo esté en la carpeta de entrada exacta y que se llame `data.csv`.
