@@ -1,42 +1,56 @@
 # MCP R Local
 
-Conecta Codex Desktop con R y RStudio para analizar tus archivos. Puedes pedir análisis descriptivos, hipótesis, regresiones, distribuciones, correlaciones, DOE, gráficas, dashboards y reportes.
+Conecta Codex Desktop con R y RStudio para analizar archivos de forma reproducible.
 
-El MCP trabaja sobre copias temporales y conserva los archivos originales sin modificarlos.
+Puedes pedir análisis descriptivos, hipótesis, regresiones, distribuciones, correlaciones, DOE, gráficas, dashboards y reportes. El agente utiliza las herramientas del MCP y puede instalar paquetes R adicionales cuando los necesite.
 
-## Antes de empezar
+## Qué debes saber antes de comenzar
 
-- **MCP:** una conexión que permite a Codex usar herramientas locales.
-- **Codex:** el cliente que conversa contigo y llama las herramientas.
-- **R:** el lenguaje que realiza los análisis.
-- **RStudio:** la aplicación donde puedes ver el código ejecutándose en la consola.
-- **PowerShell:** la ventana de Windows donde copiarás los comandos de instalación.
+Hay tres piezas:
 
-La instalación final quedará en:
+- **Codex Desktop:** la aplicación donde escribes lo que necesitas.
+- **MCP R Local:** el conector que permite a Codex usar R y RStudio.
+- **R y RStudio Desktop:** las herramientas que ejecutan y muestran el análisis.
 
-`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local`
+La instalación final queda en:
 
-Cada MCP debe tener su propia carpeta dentro de `ChatGPT\MCP`.
+C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local
+
+Si tu OneDrive usa la carpeta en inglés, será:
+
+C:\Users\TU_USUARIO\OneDrive\Documents\ChatGPT\MCP\mcp-r-local
+
+Cada MCP tiene su propia carpeta dentro de ChatGPT\MCP. La carpeta de trabajo donde descargues el repositorio debe estar fuera de ChatGPT\MCP.
+
+El instalador comprueba si falta npm install y lo ejecuta automáticamente. No necesitas instalar las dependencias de Node manualmente.
 
 ## Requisitos
 
 - Windows 10 u 11 de 64 bits.
-- Codex Desktop o un cliente local compatible con MCP.
-- Node.js LTS.
-- R 4.6.1 o una versión compatible.
-- RStudio Desktop para ejecutar análisis visibles.
-- Conexión a Internet durante la instalación.
-- Git es opcional si prefieres descargar un ZIP.
+- Codex Desktop.
+- Node.js LTS, que incluye node y npm.
+- R para Windows.
+- RStudio Desktop si quieres ver el código ejecutándose en la consola.
+- Internet durante la instalación.
+- Git es recomendable. Si no lo tienes, puedes usar el ZIP del repositorio.
 
-## Instalación paso a paso
+No necesitas abrir PowerShell como administrador.
 
-### Paso 1. Abre PowerShell
+## Instalación nueva desde GitHub
 
-Presiona `Win + R`, escribe `powershell` y presiona `Enter`. No necesitas abrir PowerShell como administrador.
+Sigue los pasos en orden. Copia cada bloque completo.
 
-### Paso 2. Crea una carpeta temporal en Descargas
+### 1. Abre una PowerShell nueva
 
-```powershell
+Presiona Win + R, escribe powershell y presiona Enter.
+
+Una ventana nueva evita que se utilicen rutas antiguas de otra instalación.
+
+### 2. Crea una carpeta temporal de trabajo
+
+Esta carpeta solo contiene una copia del código descargado. No es la instalación final.
+
+~~~powershell
 $ErrorActionPreference = 'Stop'
 $descargas = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path
 if ([string]::IsNullOrWhiteSpace($descargas)) { $descargas = Join-Path $env:USERPROFILE 'Downloads' }
@@ -45,115 +59,240 @@ $fuente = Join-Path $descargas ("mcp-r-local-source-{0}" -f $marca)
 New-Item -ItemType Directory -Path $fuente -Force | Out-Null
 Set-Location -LiteralPath $fuente
 Write-Host "Carpeta de trabajo: $fuente" -ForegroundColor Green
-```
+~~~
 
-Debes ver una ruta dentro de `Downloads` o `Descargas`.
+Debes ver una ruta dentro de Downloads o Descargas.
 
-### Paso 3. Descarga el MCP desde GitHub
+### 3. Descarga el repositorio oficial
 
-Usa exactamente este repositorio:
-
-`https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git`
-
-```powershell
+~~~powershell
 git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git .\repo
 Set-Location -LiteralPath (Join-Path $fuente 'repo\mcp-r-local')
-if (-not (Test-Path -LiteralPath '.\Instalar.ps1')) { throw 'No se encontró Instalar.ps1 en el paquete.' }
+if (-not (Test-Path -LiteralPath '.\Instalar.ps1')) { throw 'No se encontró Instalar.ps1.' }
 Write-Host "Paquete encontrado: $((Get-Location).Path)" -ForegroundColor Green
-```
+~~~
 
-Si no tienes Git, descarga el ZIP desde [GitHub](https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i/archive/refs/heads/main.zip), descomprímelo y abre PowerShell dentro de la carpeta `mcp-r-local`.
+Si aparece que la carpeta de destino ya existe, no mezcles clones. Cierra esa PowerShell, abre otra y repite el paso 2: el nombre con fecha creará una carpeta nueva.
 
-### Paso 4. Comprueba los requisitos
+Si no tienes Git, descarga [el ZIP de la rama main](https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i/archive/refs/heads/main.zip), descomprímelo fuera de ChatGPT\MCP y abre PowerShell dentro de la carpeta mcp-r-local.
 
-```powershell
+### 4. Comprueba Node y R
+
+~~~powershell
 node --version
 npm --version
 Rscript --version
-```
+~~~
 
-Si `Rscript` no se reconoce pero R está instalado, no reinstales R todavía. El instalador buscará `Rscript.exe` en las rutas estándar y actualizará el PATH cuando sea posible.
+Si Rscript --version muestra que no se reconoce el comando, no detengas todavía la instalación. Instalar.ps1 busca Rscript.exe en las rutas estándar de R, actualiza el PATH de la sesión y, cuando es posible, el PATH del usuario.
 
-### Paso 5. Ejecuta el instalador
+Si R no está instalado, el instalador se detendrá con un mensaje claro. Instala R para Windows, abre una PowerShell nueva y vuelve a ejecutar este paso.
 
-```powershell
+### 5. Ejecuta el instalador
+
+Desde la carpeta mcp-r-local:
+
+~~~powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\Instalar.ps1
-```
+~~~
 
-El instalador creará la carpeta final, instalará las dependencias, preparará la biblioteca privada de R y generará el archivo de configuración para Codex.
+El instalador:
 
-Si la carpeta final ya existe, el instalador debe detenerse y pedir una decisión explícita de respaldo. No continúes si no sabes qué versión estás usando.
+1. Comprueba Node, npm y R.
+2. Busca Rscript aunque todavía no esté en el PATH.
+3. Crea ChatGPT\MCP\mcp-r-local.
+4. Ejecuta npm install para las dependencias del servidor.
+5. Crea entrada, salidas, R-library y runtime.
+6. Instala los paquetes R base en la biblioteca privada del MCP.
+7. Genera codex-mcp-r-local.toml con las rutas correctas.
 
-### Paso 6. Conecta el MCP con Codex
+Si ya existe una instalación, el instalador se detiene y pregunta si deseas crear un respaldo. Escribe exactamente:
 
-Abre el archivo generado:
+~~~text
+RESPALDAR
+~~~
 
-```powershell
+Solo continúa si quieres reemplazar esa instalación conservando su copia de seguridad. Si no estás seguro, escribe cualquier otra cosa para detener el proceso.
+
+### 6. Conecta el MCP con Codex
+
+El instalador generó un archivo con la configuración correcta. Ábrelo:
+
+~~~powershell
 $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT'
 if (-not (Test-Path -LiteralPath $chatgptRoot)) { $chatgptRoot = Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT' }
 $instalacion = Join-Path $chatgptRoot 'MCP\mcp-r-local'
 notepad (Join-Path $instalacion 'codex-mcp-r-local.toml')
-```
+~~~
 
-Copia el bloque completo que empieza en `[mcp_servers.mcp-r-local]`.
+Copia únicamente el bloque que comienza con [mcp_servers.mcp-r-local].
 
-Después abre la configuración de Codex:
+Ahora abre la configuración local de Codex:
 
-```powershell
+~~~powershell
 notepad (Join-Path $env:USERPROFILE '.codex\config.toml')
-```
+~~~
 
-Pega el bloque al final, guarda con `Ctrl + S` y cierra el Bloc de notas.
+Pega el bloque al final, guarda con Ctrl + S y cierra el Bloc de notas.
 
-Reglas importantes:
+No borres otros MCP y no pegues dos veces [mcp_servers.mcp-r-local].
 
-- No borres otros MCP.
-- No pegues dos veces `[mcp_servers.mcp-r-local]`.
-- Reinicia Codex después de guardar.
+### 7. Reinicia Codex y comprueba la instalación
 
-### Paso 7. Ejecuta el diagnóstico
+Ejecuta primero el diagnóstico local:
 
-```powershell
+~~~powershell
 Set-Location -LiteralPath $instalacion
 .\doctor.ps1 -CheckOnly
-```
+~~~
 
-Continúa solo si las comprobaciones importantes aparecen como correctas. Si algo falla, conserva el mensaje completo y corrige ese punto antes de probar un análisis.
+Después:
 
-## Primer uso
+1. Cierra Codex Desktop por completo.
+2. Vuelve a abrir Codex.
+3. Abre una conversación nueva.
+4. Escribe:
 
-Puedes copiar tus propios archivos a `entrada`. Para probar rápidamente con el ejemplo incluido, ejecuta desde la carpeta clonada `mcp-r-local`:
+~~~text
+Usa exclusivamente el servidor MCP llamado mcp-r-local.
+Ejecuta mcp_r_local_health_check y dime si la instalación está lista.
+~~~
 
-```powershell
-Copy-Item -LiteralPath '.\datos.csv' -Destination (Join-Path $instalacion 'entrada\data.csv') -Force
-```
+Continúa solo si el diagnóstico es correcto y Codex reconoce el servidor.
 
-Abre una conversación nueva y escribe:
+## Primera prueba con RStudio visible
 
-> Usa exclusivamente `mcp-r-local`. Ejecuta primero `mcp_r_local_health_check` y después `rstudio_health_check`. Usa las herramientas MCP para revisar y analizar mis archivos.
+Esta prueba confirma que Codex puede usar RStudio mediante el MCP.
 
-Si RStudio está cerrado, el agente puede abrir una sesión administrada con `rstudio_start_visible_session`.
+### 1. Copia un CSV a entrada
 
-Si detecta una sesión visible u oculta sin el puente administrado, primero te informará qué proceso encontró y solicitará confirmación. Solo después de que confirmes podrá cerrar esa sesión y abrir una nueva sesión administrada.
+Copia tu archivo CSV a:
 
-Para un análisis visible puedes pedir:
+ChatGPT\MCP\mcp-r-local\entrada
 
-> Usa `listar_entradas` e `inspeccionar_csv` para revisar el archivo. Después usa `analizar_rstudio` para realizar el análisis solicitado y guarda los resultados en `output_dir`.
+Para que el ejemplo sea sencillo, nómbralo data.csv. También puedes copiarlo con PowerShell:
 
-El MCP debe realizar el análisis mediante sus herramientas. No ejecutes primero el análisis manualmente con Rscript o desde RStudio para después intentar reproducirlo.
+~~~powershell
+Copy-Item -LiteralPath 'C:\RUTA\DE\TU\archivo.csv' -Destination (Join-Path $instalacion 'entrada\data.csv') -Force
+~~~
 
-## Paquetes R
+Sustituye C:\RUTA\DE\TU\archivo.csv por la ruta real de tu archivo.
 
-El instalador prepara una biblioteca privada dentro de `R-library`. Si el agente necesita otro paquete, debe usar `instalar_paquetes_r`. No se modificará la instalación global de R.
+### 2. Comprueba RStudio
 
-## Primera actualización desde una versión antigua
+En una conversación nueva pide:
 
-Si Codex dice que no existe `mcp_r_local_update_from_github`, tu instalación es anterior y todavía no conoce esa herramienta. Reiniciar Codex no basta porque sigue cargando el mismo archivo antiguo.
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta primero mcp_r_local_health_check y después rstudio_health_check.
+No uses Rscript, shell ni cálculos manuales para sustituir las herramientas MCP.
+~~~
+
+Si RStudio está cerrado, pide:
+
+~~~text
+Usa rstudio_start_visible_session para abrir una sesión administrada y visible.
+~~~
+
+Si existe una sesión visible u oculta sin el puente administrado, el MCP no la cerrará silenciosamente. Primero informará qué detectó y pedirá confirmación. Después de revisar el mensaje, confirma que puede cerrar esa sesión y abrir una nueva sesión administrada.
+
+### 3. Revisa y analiza el archivo
+
+~~~text
+Usa listar_entradas e inspeccionar_csv para revisar el archivo sin modificarlo.
+Después usa analizar_rstudio para calcular filas y la suma de la primera columna, y guarda el resultado en output_dir/aceptacion.csv.
+Devuelve el resultado completo del MCP.
+~~~
+
+Una ejecución visible correcta debe demostrar:
+
+- mode: rstudio_visible
+- history_verified: true
+- original_integrity: verified
+
+Durante la aceptación no ejecutes primero el análisis con Rscript, desde una consola manual de RStudio o mediante comandos locales para compararlo después. El análisis debe realizarse mediante las herramientas MCP.
+
+La guía completa está en [Validación de aceptación](docs/validacion-aceptacion.md).
+
+## Paquetes R y libertad de análisis
+
+El instalador prepara una biblioteca privada en R-library. Allí instala los paquetes base para datos, limpieza, hipótesis, regresiones, distribuciones, correlaciones, DOE, visualización, dashboards y reportes.
+
+Si el agente necesita otro paquete, debe usar la herramienta instalar_paquetes_r. Esto no modifica la biblioteca global de R.
+
+### El paquete CRAN mcp
+
+El nombre puede causar confusión:
+
+- **mcp-r-local** es el servidor local que conecta Codex con R y RStudio.
+- [mcp en CRAN](https://cran.r-project.org/web/packages/mcp/index.html) es un paquete estadístico de R para regresión con múltiples puntos de cambio.
+
+El paquete CRAN mcp es opcional. Su ficha oficial indica que requiere R 4.1 o posterior y JAGS 4.0 o posterior, además de dependencias R específicas. No lo confundas con el servidor MCP ni lo instales manualmente en la biblioteca global.
+
+Si necesitas ese método, pide:
+
+~~~text
+Usa exclusivamente mcp-r-local.
+Comprueba si el paquete R mcp ya está disponible en la biblioteca privada del MCP.
+Si falta, instálalo con instalar_paquetes_r y dime si también se necesita JAGS.
+~~~
+
+El agente debe informar si existe un requisito externo antes de continuar.
+
+## Actualizar el MCP desde Codex
+
+Esta es la actualización normal después de que la instalación ya reconoce mcp_r_local_update_from_github. No necesitas volver a clonar ni copiar carpetas manualmente.
+
+En una conversación nueva de Codex copia:
+
+~~~text
+Usa exclusivamente el servidor MCP llamado mcp-r-local, correspondiente al paquete local mcp-r-local instalado en ChatGPT\\MCP\\mcp-r-local. No uses otro MCP de análisis R.
+
+Ejecuta la herramienta mcp_r_local_update_from_github con esta URL:
+https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
+
+Antes de iniciar, informa qué respaldo crearás y solicita mi confirmación. No actualices nada todavía. Avísame cuando deba reiniciar Codex y RStudio.
+~~~
+
+El agente debe mostrar primero:
+
+- La instalación que actualizará.
+- El repositorio autorizado.
+- La ruta del respaldo.
+- Qué archivos conservará.
+
+Cuando lo revises, responde:
+
+~~~text
+Confirmo la actualización.
+~~~
+
+El actualizador independiente:
+
+1. Descarga la revisión en una carpeta temporal.
+2. Crea y verifica un respaldo junto a mcp-r-local.
+3. Actualiza el código y la configuración del MCP.
+4. Conserva entrada, salidas, R-library, runtime y la configuración generada.
+5. Ejecuta npm install y doctor.ps1 -CheckOnly.
+6. Escribe el estado de la operación en runtime/update-state.json.
+
+No invoques la herramienta dos veces. Espera a que indique restart_required.
+
+Cuando la actualización termine:
+
+1. Reinicia Codex Desktop.
+2. Si vas a usar RStudio visible, reinicia también RStudio.
+3. En una conversación nueva ejecuta mcp_r_local_health_check.
+4. Conserva el respaldo hasta comprobar que la nueva versión funciona.
+
+## Primera actualización desde una instalación antigua
+
+Si Codex responde que mcp_r_local_update_from_github no existe, no es un problema de la URL. La versión instalada es antigua y no conoce esa herramienta; reiniciar Codex por sí solo volverá a cargar el mismo archivo antiguo.
 
 Haz este procedimiento una sola vez desde GitHub:
 
-```powershell
+~~~powershell
 $ErrorActionPreference = 'Stop'
 $descargas = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path
 if ([string]::IsNullOrWhiteSpace($descargas)) { $descargas = Join-Path $env:USERPROFILE 'Downloads' }
@@ -165,86 +304,59 @@ git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-ni
 Set-Location -LiteralPath (Join-Path $fuente 'repo\mcp-r-local')
 Set-ExecutionPolicy -Scope Process Bypass
 .\Instalar.ps1
-```
+~~~
 
-Cuando el instalador detecte la instalación existente, escribe:
+Cuando el instalador detecte la carpeta existente, escribe RESPALDAR.
 
-```text
-RESPALDAR
-```
+Después:
 
-El instalador creará un respaldo y copiará la versión actual desde GitHub. Después abre el archivo TOML generado, reemplaza el bloque antiguo de `mcp-r-local` en `%USERPROFILE%\\.codex\\config.toml`, guarda y reinicia Codex.
-
-No reinicies RStudio durante este arranque. En una conversación nueva pide:
-
-> Usa exclusivamente `mcp-r-local`. Ejecuta `mcp_r_local_health_check` y confirma que está cargada la versión nueva.
-
-Cuando la herramienta `mcp_r_local_update_from_github` aparezca, las siguientes actualizaciones se harán automáticamente desde el MCP, como en FreeCAD.
-
-## Actualizar el MCP desde Codex
-
-La forma recomendada es pedir la actualización directamente al agente. No necesitas volver a clonar el repositorio ni copiar carpetas manualmente.
-
-En una conversación nueva de Codex, copia este bloque completo:
-
-```text
-Usa exclusivamente el servidor MCP llamado `mcp-r-local`, correspondiente al paquete local `mcp-r-local` instalado en `ChatGPT\\MCP\\mcp-r-local`. No uses otro MCP de análisis R.
-
-Ejecuta la herramienta `mcp_r_local_update_from_github` con esta URL:
-https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
-
-Antes de iniciar, informa qué respaldo crearás y solicita mi confirmación. No actualices nada todavía. Avísame cuando deba reiniciar Codex y RStudio.
-```
-
-El MCP descargará la revisión en una carpeta temporal, creará y verificará el respaldo, conservará tus archivos de entrada, resultados, paquetes y runtime, y ejecutará el diagnóstico posterior.
-
-Cuando el agente muestre el respaldo y pida confirmación, responde:
-
-> Confirmo la actualización.
-
-Codex puede permanecer abierto mientras se descarga y copia la nueva revisión. Cuando el agente indique que terminó:
-
-1. Cierra Codex por completo.
-2. Vuelve a abrir Codex.
-3. Si usarás RStudio visible, reinicia también RStudio.
+1. Abre codex-mcp-r-local.toml desde la nueva instalación.
+2. Reemplaza únicamente el bloque antiguo de mcp-r-local en %USERPROFILE%\.codex\config.toml.
+3. Guarda y reinicia Codex.
 4. En una conversación nueva pide:
 
-> Ejecuta `mcp_r_local_health_check` y dime si `mcp-r-local` está listo.
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta mcp_r_local_health_check y confirma que la versión nueva está cargada.
+~~~
 
-Conserva el respaldo hasta comprobar que la nueva versión funciona.
+No reinicies RStudio durante este arranque. Cuando el MCP nuevo ya esté cargado, las actualizaciones siguientes se harán con mcp_r_local_update_from_github.
 
 ## Recuperar una versión anterior
 
-Si la actualización presenta problemas, conserva el respaldo y pide:
+Si una actualización presenta problemas, conserva el respaldo. En Codex pide:
 
-```text
-Usa exclusivamente el servidor MCP llamado `mcp-r-local`. Ejecuta `mcp_r_local_recover` con el respaldo creado durante la última actualización. Primero informa qué reemplazarás y solicita mi confirmación. No recuperes nada todavía.
-```
+~~~text
+Usa exclusivamente el servidor MCP llamado mcp-r-local.
+Ejecuta mcp_r_local_recover con el respaldo creado durante la última actualización.
+Primero informa qué reemplazarás y solicita mi confirmación. No recuperes nada todavía.
+~~~
 
-Después de revisar la información, responde:
+Revisa la ruta y responde:
 
-> Confirmo la recuperación.
+~~~text
+Confirmo la recuperación.
+~~~
 
-Cuando termine, reinicia Codex y, si usarás RStudio visible, reinícialo también.
-
-El MCP no actualizará ni recuperará una versión sin confirmación explícita.
+Al terminar, reinicia Codex y, si utilizarás RStudio visible, reinicia también RStudio. No borres el respaldo hasta validar la recuperación.
 
 ## Solución de problemas
 
-- **No se encuentra `Rscript`:** vuelve a ejecutar `Instalar.ps1`; busca R en las rutas estándar y guarda la ruta encontrada en la configuración.
-- **npm muestra un error de certificado:** el instalador intenta usar el almacén de certificados del sistema de Node sin desactivar TLS. Si tu Node es antiguo, actualízalo a Node.js LTS.
-- **Codex no muestra el MCP:** comprueba que copiaste el bloque correcto, que no está duplicado y que reiniciaste Codex.
-- **No aparece `mcp_r_local_update_from_github`:** tu instalación es anterior y todavía no conoce esa herramienta. Haz una actualización de arranque desde GitHub: clona una copia nueva fuera de `ChatGPT\MCP`, ejecuta `Instalar.ps1`, escribe `RESPALDAR` cuando detecte la instalación existente, reemplaza el bloque antiguo de `mcp-r-local` en la configuración de Codex y reinicia Codex. Después debe aparecer la herramienta.
-- **La carpeta final ya existe:** detente. Usa la actualización o crea un respaldo explícito; no mezcles dos clones.
-- **RStudio está abierto sin puente:** ejecuta primero `rstudio_health_check` y espera la solicitud de confirmación del MCP.
-- **Un análisis visible vence el tiempo:** no lo repitas automáticamente. Revisa la carpeta de salida y los logs.
+- **Rscript no se reconoce:** es normal que la comprobación previa falle si R no está en el PATH. Ejecuta Instalar.ps1; busca R en las rutas estándar y usa la ruta encontrada en la configuración. Si tampoco encuentra R, instala R para Windows, abre una PowerShell nueva y repite.
+- **npm no se reconoce:** instala Node.js LTS, abre una PowerShell nueva y repite la instalación.
+- **git clone dice que la carpeta ya existe:** no mezcles clones ni uses una carpeta de trabajo anterior. Repite el paso 2 para crear una carpeta con fecha.
+- **Codex no muestra el MCP:** revisa %USERPROFILE%\.codex\config.toml, conserva un solo bloque [mcp_servers.mcp-r-local] y reinicia Codex.
+- **No aparece mcp_r_local_update_from_github:** realiza la primera actualización desde una instalación antigua. La versión vieja no puede ejecutar una herramienta que todavía no conoce.
+- **RStudio está abierto sin puente:** ejecuta primero rstudio_health_check. Si el MCP solicita confirmación, guarda tu trabajo y confirma solo después de revisar el proceso detectado.
+- **La actualización informa failed:** no repitas automáticamente. Conserva el respaldo y revisa runtime/update-state.json y el mensaje completo.
+- **Un análisis visible vence el tiempo:** no lo repitas automáticamente. Revisa la carpeta de salida y el log indicado por el MCP.
+- **La fuente está dentro de ChatGPT\MCP:** detente. Usa Downloads u otra carpeta temporal fuera de la instalación.
 
 ## Seguridad
 
-- Los originales permanecen en `entrada` y se verifican antes y después.
+- Los archivos originales permanecen en entrada y se verifican antes y después del análisis.
 - Los análisis trabajan sobre copias temporales.
-- Los resultados se escriben en `salidas`.
-- Las operaciones que pueden cerrar procesos o actualizar archivos requieren confirmación.
+- Los resultados se escriben en salidas.
+- La biblioteca de paquetes es privada para este MCP.
+- Cerrar sesiones de RStudio, actualizar archivos y recuperar respaldos requiere confirmación.
 - No incluyas credenciales, datos personales ni información confidencial en GitHub.
-
-Para la aceptación técnica interna, consulta [tests/README.md](tests/README.md).
