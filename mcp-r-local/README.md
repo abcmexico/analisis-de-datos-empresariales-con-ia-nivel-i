@@ -147,57 +147,53 @@ El MCP debe realizar el análisis mediante sus herramientas. No ejecutes primero
 
 El instalador prepara una biblioteca privada dentro de `R-library`. Si el agente necesita otro paquete, debe usar `instalar_paquetes_r`. No se modificará la instalación global de R.
 
-## Actualizar el MCP
+## Actualizar el MCP desde Codex
 
-Para actualizarlo no necesitas volver a clonar el repositorio ni copiar carpetas manualmente. Hazlo desde una conversación de Codex.
+La forma recomendada es pedir la actualización directamente al agente. No necesitas volver a clonar el repositorio ni copiar carpetas manualmente.
 
-### Paso 1. Pide la actualización
+En una conversación nueva de Codex, copia este bloque completo:
 
-Escribe:
+```text
+Usa exclusivamente el servidor MCP llamado `mcp-r-local`, correspondiente al paquete local `mcp-r-local` instalado en `ChatGPT\\MCP\\mcp-r-local`. No uses otro MCP de análisis R.
 
-> Actualiza el MCP R Local desde su repositorio oficial. Primero dime qué respaldo crearás y pídeme confirmación. No cambies nada todavía.
+Ejecuta la herramienta `mcp_r_local_update_from_github` con esta URL:
+https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
 
-### Paso 2. Revisa y confirma
+Antes de iniciar, informa qué respaldo crearás y solicita mi confirmación. No actualices nada todavía. Avísame cuando deba reiniciar Codex y RStudio.
+```
 
-El agente te mostrará qué instalación va a actualizar y dónde guardará el respaldo.
+El MCP descargará la revisión en una carpeta temporal, creará y verificará el respaldo, conservará tus archivos de entrada, resultados, paquetes y runtime, y ejecutará el diagnóstico posterior.
 
-Si la información es correcta, responde:
+Cuando el agente muestre el respaldo y pida confirmación, responde:
 
 > Confirmo la actualización.
 
-El MCP descargará la nueva versión, creará el respaldo, conservará tus archivos de entrada, resultados y paquetes, y comprobará la instalación.
-
-### Paso 3. Reinicia Codex
-
-Cuando el agente indique que la actualización terminó:
+Codex puede permanecer abierto mientras se descarga y copia la nueva revisión. Cuando el agente indique que terminó:
 
 1. Cierra Codex por completo.
 2. Vuelve a abrir Codex.
-3. En una conversación nueva pide:
+3. Si usarás RStudio visible, reinicia también RStudio.
+4. En una conversación nueva pide:
 
-> Ejecuta mcp_r_local_health_check y dime si el MCP está listo.
-
-Si vas a trabajar con RStudio visible, reinicia también RStudio para cargar el puente de la nueva versión.
+> Ejecuta `mcp_r_local_health_check` y dime si `mcp-r-local` está listo.
 
 Conserva el respaldo hasta comprobar que la nueva versión funciona.
 
 ## Recuperar una versión anterior
 
-Si la actualización presenta problemas:
+Si la actualización presenta problemas, conserva el respaldo y pide:
 
-1. No borres el respaldo.
-2. Pide al agente:
+```text
+Usa exclusivamente el servidor MCP llamado `mcp-r-local`. Ejecuta `mcp_r_local_recover` con el respaldo creado durante la última actualización. Primero informa qué reemplazarás y solicita mi confirmación. No recuperes nada todavía.
+```
 
-> Recupera el MCP R Local usando el respaldo que acabas de crear. Primero dime qué reemplazarás y pídeme confirmación.
-
-3. Revisa la información.
-4. Responde:
+Después de revisar la información, responde:
 
 > Confirmo la recuperación.
 
-5. Reinicia Codex y, si usarás RStudio visible, reinícialo también.
+Cuando termine, reinicia Codex y, si usarás RStudio visible, reinícialo también.
 
-El MCP no recuperará una versión anterior sin tu confirmación.
+El MCP no actualizará ni recuperará una versión sin confirmación explícita.
 
 ## Solución de problemas
 
