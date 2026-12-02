@@ -8,6 +8,8 @@ $mcpRoot = Join-Path $chatgptRoot 'MCP\mcp-r-local'
 $inputDir = Join-Path $mcpRoot 'entrada'
 $outputDir = Join-Path $mcpRoot 'salidas'
 $rLibrary = Join-Path $mcpRoot 'R-library'
+$runtimeDir = Join-Path $mcpRoot 'runtime'
+$rstudioRuntimeDir = Join-Path $runtimeDir 'rstudio'
 
 function FullPath([string]$value) {
   return [IO.Path]::GetFullPath($value).TrimEnd('\')
@@ -79,15 +81,34 @@ if ($sourceFull -ne $mcpFull) {
 if (-not (Test-Path -LiteralPath (Join-Path $mcpRoot 'package.json'))) {
   throw "No se encontró package.json en la carpeta del MCP: $mcpRoot"
 }
-New-Item -ItemType Directory -Path $inputDir -Force | Out-Null
+New-Item -ItemType Directory -Path $inputDir, $outputDir, $rLibrary, $runtimeDir, $rstudioRuntimeDir, (Join-Path $rstudioRuntimeDir 'requests') -Force | Out-Null
 Write-Host 'Instalando dependencias del servidor...' -ForegroundColor Yellow
+$previousNodeOptions = $env:NODE_OPTIONS
+$useSystemCa = $false
+try {
+  & node --use-system-ca --version *> $null
+  $useSystemCa = ($LASTEXITCODE -eq 0)
+} catch {
+  $useSystemCa = $false
+}
+if ($useSystemCa -and ($previousNodeOptions -notmatch '--use-system-ca')) {
+  if ([string]::IsNullOrWhiteSpace($previousNodeOptions)) {
+    $env:NODE_OPTIONS = '--use-system-ca'
+  } else {
+    $env:NODE_OPTIONS = "$previousNodeOptions --use-system-ca"
+  }
+  Write-Host 'Node usará el almacén de certificados del sistema para npm; la verificación TLS permanece activa.' -ForegroundColor DarkGray
+}
+$npmExitCode = 0
 Push-Location $mcpRoot
 try {
-  & npm install --omit=dev
-  if ($LASTEXITCODE -ne 0) { throw "npm install terminó con código $LASTEXITCODE" }
+  & npm install --omit=dev --no-audit --no-fund
+  $npmExitCode = $LASTEXITCODE
 } finally {
   Pop-Location
+  $env:NODE_OPTIONS = $previousNodeOptions
 }
+if ($npmExitCode -ne 0) { throw "npm install terminó con código $npmExitCode" }
 
 $basePackagesFile = Join-Path $mcpRoot 'paquetes-base-r.txt'
 if (Test-Path -LiteralPath $basePackagesFile) {
@@ -113,18 +134,20 @@ $serverToml = $server.Replace('\', '/')
 $inputToml = $inputDir.Replace('\', '/')
 $outputToml = $outputDir.Replace('\', '/')
 $libraryToml = $rLibrary.Replace('\', '/')
+$runtimeToml = $runtimeDir.Replace('\', '/')
 $rscriptToml = $rscriptPath.Replace('\', '/')
 $text = @"
 # Copia esta sección a tu configuración local de Codex.
 [mcp_servers.mcp-r-local]
 command = "node"
 args = ["$serverToml"]
-env = { MCP_R_LOCAL_INPUT = "$inputToml", MCP_R_LOCAL_OUTPUT = "$outputToml", MCP_R_LOCAL_R_LIBRARY = "$libraryToml", RSCRIPT = "$rscriptToml" }
+env = { MCP_R_LOCAL_INPUT = "$inputToml", MCP_R_LOCAL_OUTPUT = "$outputToml", MCP_R_LOCAL_R_LIBRARY = "$libraryToml", MCP_R_LOCAL_RUNTIME = "$runtimeToml", RSCRIPT = "$rscriptToml" }
 "@
 Set-Content -LiteralPath $config -Value $text -Encoding utf8
 Write-Host "Entrada preparada en: $inputDir" -ForegroundColor Green
 Write-Host "Resultados en: $outputDir" -ForegroundColor Green
 Write-Host "Biblioteca R persistente en: $rLibrary" -ForegroundColor Green
+Write-Host "Runtime y puente RStudio en: $runtimeDir" -ForegroundColor Green
 Write-Host "Servidor instalado en: $mcpRoot" -ForegroundColor Green
 Write-Host "Configuración generada en: $config" -ForegroundColor Green
 Write-Host 'Siguiente paso: copia la sección del archivo TOML a tu configuración local de Codex y reinicia Codex.' -ForegroundColor Green

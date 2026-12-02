@@ -7,11 +7,19 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const server = new McpServer({ name: "mcp-r-local", version: "0.4.0" });
+const server = new McpServer({ name: "mcp-r-local", version: "0.5.0" });
 const inputRoot = path.resolve(process.env.MCP_R_LOCAL_INPUT || path.join(os.homedir(), "mcp-r-local", "entrada"));
 const outputRoot = path.resolve(process.env.MCP_R_LOCAL_OUTPUT || path.join(inputRoot, "..", "salidas"));
 const rLibrary = path.resolve(process.env.MCP_R_LOCAL_R_LIBRARY || path.join(inputRoot, "..", "R-library"));
 const rscriptCommand = process.env.RSCRIPT || "Rscript";
+const packageRoot = path.resolve(inputRoot, "..");
+const runtimeRoot = path.resolve(process.env.MCP_R_LOCAL_RUNTIME || path.join(packageRoot, "runtime"));
+const rstudioRoot = path.join(runtimeRoot, "rstudio");
+const rstudioRequestRoot = path.join(rstudioRoot, "requests");
+const rstudioStateFile = path.join(rstudioRoot, "bridge-state.json");
+const rstudioProject = path.join(packageRoot, "MCP-R-Local.Rproj");
+const rstudioProfile = path.join(packageRoot, ".Rprofile.mcp-r-local");
+const rstudioBridgeScript = path.join(packageRoot, "rstudio_bridge.R");
 
 function csvRows(text) {
   const rows = [];
@@ -90,7 +98,222 @@ function runProcess(command, args, options = {}) {
   });
 }
 
+
 const tenMinutes = 10 * 60 * 1000;
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runPowerShell(script, timeoutMs = 20 * 1000) {
+  const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
+  return runProcess(command, ["-NoProfile", "-NonInteractive", "-Command", script], { timeoutMs });
+}
+
+function parseJsonArray(text) {
+  if (!text || !text.trim()) return [];
+  const value = JSON.parse(text);
+  return Array.isArray(value) ? value : [value];
+}
+
+async function getRStudioProcessState() {
+  if (process.platform !== "win32") {
+    return { supported: false, any_running: false, visible: false, visible_pids: [], hidden_pids: [], rsession_pids: [], processes: [] };
+  }
+  const script = "$items = @(Get-Process -Name rstudio,rsession -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ id = $_.Id; name = $_.ProcessName; main_window_handle = [int64]$_.MainWindowHandle; responding = $_.Responding } }); $items | ConvertTo-Json -Compress";
+  try {
+    const result = await runPowerShell(script);
+    const processes = parseJsonArray(result.stdout);
+    const rstudio = processes.filter(item => String(item.name).toLowerCase() === "rstudio");
+    const rsession = processes.filter(item => String(item.name).toLowerCase() === "rsession");
+    const visible = rstudio.filter(item => Number(item.main_window_handle) > 0);
+    const hidden = rstudio.filter(item => Number(item.main_window_handle) === 0);
+    return {
+      supported: true,
+      any_running: processes.length > 0,
+      visible: visible.length > 0,
+      visible_pids: visible.map(item => Number(item.id)),
+      hidden_pids: [...hidden, ...rsession].map(item => Number(item.id)),
+      rsession_pids: rsession.map(item => Number(item.id)),
+      processes
+    };
+  } catch (error) {
+    return { supported: true, any_running: false, visible: false, visible_pids: [], hidden_pids: [], rsession_pids: [], processes: [], error: error.message };
+  }
+}
+
+async function findRStudioExecutable() {
+  const candidates = [];
+  if (process.env.RSTUDIO) candidates.push(process.env.RSTUDIO);
+  if (process.env.RSTUDIO_EXE) candidates.push(process.env.RSTUDIO_EXE);
+  if (process.platform === "win32") {
+    const programFiles = process.env.ProgramFiles || "C:\\Program Files";
+    const programFilesX86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+    candidates.push(
+      path.join(programFiles, "RStudio", "bin", "rstudio.exe"),
+      path.join(programFiles, "RStudio", "rstudio.exe"),
+      path.join(programFilesX86, "RStudio", "bin", "rstudio.exe"),
+      path.join(localAppData, "RStudio", "bin", "rstudio.exe")
+    );
+  }
+  for (const candidate of candidates) {
+    try { await fs.access(candidate); return candidate; } catch {}
+  }
+  return null;
+}
+
+async function readCodexConfiguration() {
+  const configPath = path.join(os.homedir(), ".codex", "config.toml");
+  try {
+    const content = await fs.readFile(configPath, "utf8");
+    return {
+      path: configPath,
+      exists: true,
+      configured: content.includes("[mcp_servers.mcp-r-local]")
+    };
+  } catch {
+    return { path: configPath, exists: false, configured: false };
+  }
+}
+
+async function readRStudioBridgeState() {
+  try {
+    const stat = await fs.stat(rstudioStateFile);
+    const state = JSON.parse(await fs.readFile(rstudioStateFile, "utf8"));
+    const ageMs = Date.now() - stat.mtimeMs;
+    return { ...state, active: ["ready", "command_received"].includes(state.status) && ageMs < 15000, age_ms: Math.round(ageMs) };
+  } catch {
+    return { active: false, status: "not_connected", path: rstudioStateFile };
+  }
+}
+
+async function getRStudioHealth() {
+  const processState = await getRStudioProcessState();
+  const bridge = await readRStudioBridgeState();
+  const visible = processState.visible;
+  const bridgeActive = Boolean(visible && bridge.active);
+  return {
+    ok: true,
+    stage: "health_check",
+    server_name: "mcp-r-local",
+    package_name: "mcp-r-local",
+    package_root: packageRoot,
+    rstudio: {
+      executable: await findRStudioExecutable(),
+      process_state: processState,
+      bridge,
+      visible,
+      bridge_active: bridgeActive
+    },
+    integration_active: bridgeActive,
+    next_action: bridgeActive
+      ? "RStudio visible y conectado; puede ejecutarse analizar_rstudio."
+      : processState.any_running
+        ? "RStudio o una sesión R está abierta sin puente activo. Solicita confirmación antes de cerrarla y abrir una sesión administrada."
+        : "RStudio no está abierto. Invoca rstudio_start_visible_session."
+  };
+}
+
+async function stopRStudioProcesses(processState) {
+  const pids = [...new Set([...processState.visible_pids, ...processState.hidden_pids])].filter(pid => Number.isInteger(pid) && pid > 0);
+  const results = [];
+  for (const pid of pids) {
+    try {
+      const result = await runProcess("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { timeoutMs: 20 * 1000 });
+      results.push({ pid, ok: true, stdout: result.stdout });
+    } catch (error) {
+      results.push({ pid, ok: false, error: error.message });
+    }
+  }
+  await delay(1000);
+  return { requested_pids: pids, results, process_state: await getRStudioProcessState() };
+}
+
+async function waitForBridge(timeoutMs = 90 * 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const health = await getRStudioHealth();
+    if (health.rstudio.visible && health.rstudio.bridge_active) return health;
+    await delay(500);
+  }
+  return getRStudioHealth();
+}
+
+function rString(value) {
+  return JSON.stringify(String(value).replaceAll("\\", "/"));
+}
+
+function buildRStudioAnalysisCode({ code, inputFiles, stagedInput, analysisOutput, responseFile, logFile, marker, analysisId }) {
+  const inputFilesR = inputFiles.map(file => rString(file)).join(", ");
+  return [
+    "options(warn=1)",
+    "mcp_marker <- " + rString(marker),
+    "input_dir <- " + rString(stagedInput),
+    "output_dir <- " + rString(analysisOutput),
+    "input_files <- c(" + inputFilesR + ")",
+    "mcp_response_file <- " + rString(responseFile),
+    "mcp_log_file <- " + rString(logFile),
+    "dir.create(output_dir, recursive=TRUE, showWarnings=FALSE)",
+    "mcp_result <- tryCatch({",
+    "  if (file.exists(file.path(input_dir, 'data.csv'))) data <- read.csv(file.path(input_dir, 'data.csv'), check.names=FALSE)",
+    code,
+    "  list(ok=TRUE, error=NULL)",
+    "}, error=function(e) list(ok=FALSE, error=conditionMessage(e)))",
+    "mcp_history <- tryCatch(capture.output(utils::history(max.show=1000)), error=function(e) character())",
+    "mcp_result$history_verified <- any(grepl(mcp_marker, mcp_history, fixed=TRUE))",
+    "mcp_result$analysis_id <- " + rString(analysisId),
+    "mcp_result$input_files <- input_files",
+    "mcp_result$output_dir <- output_dir",
+    "mcp_result$completed_at <- as.character(Sys.time())",
+    "if (requireNamespace('jsonlite', quietly=TRUE)) jsonlite::write_json(mcp_result, mcp_response_file, auto_unbox=TRUE, pretty=TRUE)",
+    "writeLines(capture.output(str(mcp_result)), mcp_log_file)"
+  ].join("\n");
+}
+
+async function waitForJsonFile(file, timeoutMs = tenMinutes) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const stat = await fs.stat(file);
+      if (stat.isFile() && stat.size > 0) return JSON.parse(await fs.readFile(file, "utf8"));
+    } catch {}
+    await delay(500);
+  }
+  throw new Error("RStudio no entregó respuesta antes del timeout. Revisa los logs y no repitas automáticamente la escritura.");
+}
+
+async function runRStudioAnalysis(code, inputFiles) {
+  assertSafeAnalysisCode(code);
+  await fs.mkdir(outputRoot, { recursive: true });
+  await fs.mkdir(rLibrary, { recursive: true });
+  await fs.mkdir(rstudioRequestRoot, { recursive: true });
+  const analysisId = Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex");
+  const analysisOutput = path.join(outputRoot, analysisId);
+  await fs.mkdir(analysisOutput, { recursive: true });
+  const staged = await stageInputFiles(inputFiles);
+  const responseFile = path.join(analysisOutput, "rstudio-response.json");
+  const logFile = path.join(analysisOutput, "rstudio.log");
+  const marker = "MCP_R_LOCAL_" + analysisId;
+  const requestFile = path.join(rstudioRequestRoot, analysisId + ".json");
+  const script = buildRStudioAnalysisCode({ code, inputFiles, stagedInput: staged.stagedInput, analysisOutput, responseFile, logFile, marker, analysisId });
+  try {
+    const health = await getRStudioHealth();
+    if (!health.rstudio.visible || !health.rstudio.bridge_active) {
+      throw new Error("RStudio no está visible o el puente no está activo. Ejecuta primero rstudio_health_check y rstudio_start_visible_session.");
+    }
+    await fs.writeFile(requestFile, JSON.stringify({ id: analysisId, marker, code: script }, null, 2), "utf8");
+    const response = await waitForJsonFile(responseFile);
+    for (const source of staged.sources) {
+      if (await sha256(source.source) !== source.hash) throw new Error("La entrada original cambió durante el análisis: " + source.inputFile);
+    }
+    if (!response.history_verified) throw new Error("No se pudo verificar que el comando quedara en el historial de RStudio. El resultado queda en: " + analysisOutput);
+    return { ...response, mode: "rstudio_visible", request_id: analysisId, output_dir: analysisOutput, original_integrity: "verified" };
+  } finally {
+    try { await fs.rm(requestFile, { force: true }); } catch {}
+    await fs.rm(staged.workDir, { recursive: true, force: true });
+  }
+}
 
 async function readCsv(inputFile = "data.csv") {
   const file = resolveInputFile(inputFile);
@@ -143,7 +366,7 @@ async function stageInputFiles(inputFiles) {
 }
 
 function assertSafeAnalysisCode(code) {
-  const forbidden = /\b(file\.remove|file\.rename|file\.copy|file\.create|unlink|system|system2|shell|setwd|download\.file|install\.packages|source)\s*\(/i;
+  const forbidden = /\b(file\.remove|file\.rename|file\.copy|file\.create|unlink|system|system2|shell|setwd|download\.file|install\.packages|source|rstudioapi::restartSession|rstudioapi::sendToConsole|quit|q)\s*\(/i;
   if (forbidden.test(code)) {
     throw new Error("El código contiene una operación bloqueada. Usa instalar_paquetes_r para paquetes y escribe resultados únicamente en output_dir.");
   }
@@ -158,6 +381,8 @@ async function runAnalysis(code, inputFiles) {
   await fs.mkdir(rLibrary, { recursive: true });
   const analysisId = Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex");
   const analysisOutput = path.join(outputRoot, analysisId);
+  const logFile = path.join(analysisOutput, "run.log");
+  const manifestFile = path.join(analysisOutput, "manifest.json");
   await fs.mkdir(analysisOutput, { recursive: true });
   const staged = await stageInputFiles(inputFiles);
   const scriptFile = path.join(staged.workDir, "analysis.R");
@@ -171,29 +396,47 @@ async function runAnalysis(code, inputFiles) {
   ].join("\n");
   await fs.writeFile(scriptFile, wrapper, "utf8");
   try {
-    const result = await runProcess(rscriptCommand, ["--vanilla", scriptFile], {
-      cwd: staged.workDir,
-      env: {
-        R_LIBS_USER: rLibrary,
-        MCP_R_LOCAL_INPUT: staged.stagedInput,
-        MCP_R_LOCAL_OUTPUT: analysisOutput,
-        MCP_R_LOCAL_R_LIBRARY: rLibrary,
-        MCP_ANALYSIS_INPUT_DIR: staged.stagedInput,
-        MCP_ANALYSIS_OUTPUT_DIR: analysisOutput,
-        MCP_ANALYSIS_INPUT_FILES: inputFiles.join("\n")
-      }
-    });
+    let result;
+    try {
+      result = await runProcess(rscriptCommand, ["--vanilla", scriptFile], {
+        cwd: staged.workDir,
+        env: {
+          R_LIBS_USER: rLibrary,
+          MCP_R_LOCAL_INPUT: staged.stagedInput,
+          MCP_R_LOCAL_OUTPUT: analysisOutput,
+          MCP_R_LOCAL_R_LIBRARY: rLibrary,
+          MCP_ANALYSIS_INPUT_DIR: staged.stagedInput,
+          MCP_ANALYSIS_OUTPUT_DIR: analysisOutput,
+          MCP_ANALYSIS_INPUT_FILES: inputFiles.join("\n")
+        }
+      });
+      await fs.writeFile(logFile, "STDOUT\n" + result.stdout + "\n\nSTDERR\n" + result.stderr, "utf8");
+    } catch (error) {
+      await fs.writeFile(logFile, "ERROR\n" + error.message, "utf8");
+      throw error;
+    }
     for (const source of staged.sources) {
       if (await sha256(source.source) !== source.hash) {
         throw new Error("La entrada original cambió durante el análisis: " + source.inputFile);
       }
     }
-    return {
+    const manifest = {
       analysis_id: analysisId,
-      input_files: inputFiles,
+      mode: "headless_rscript",
+      status: "completed",
+      input_files: staged.sources.map(source => ({ file: source.inputFile, sha256: source.hash })),
       output_dir: analysisOutput,
+      rscript: rscriptCommand,
+      completed_at: new Date().toISOString()
+    };
+    await fs.writeFile(manifestFile, JSON.stringify(manifest, null, 2), "utf8");
+    return {
+      ...manifest,
+      log_file: logFile,
+      manifest_file: manifestFile,
       stdout: result.stdout,
-      stderr: result.stderr
+      stderr: result.stderr,
+      original_integrity: "verified"
     };
   } finally {
     await fs.rm(staged.workDir, { recursive: true, force: true });
@@ -218,6 +461,230 @@ async function runRCheck(inputDir) {
   });
   return result.stdout;
 }
+
+
+server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y conexión con RStudio. No modifica datos ni inicia procesos.", {}, async () => {
+  try {
+    await fs.mkdir(runtimeRoot, { recursive: true });
+    const rVersion = await runProcess(rscriptCommand, ["--version"], { timeoutMs: 20 * 1000 }).catch(error => ({ stdout: "", stderr: error.message }));
+    const rstudio = await getRStudioHealth();
+    const codex = await readCodexConfiguration();
+    const installationOk = await Promise.all([
+      fs.access(path.join(packageRoot, "server.js")),
+      fs.access(path.join(packageRoot, "package.json")),
+      fs.access(inputRoot),
+      fs.access(outputRoot),
+      fs.access(rLibrary)
+    ]).then(() => true).catch(() => false);
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      stage: "health_check",
+      server_name: "mcp-r-local",
+      package_name: "mcp-r-local",
+      release: "0.5.0",
+      package_root: packageRoot,
+      server_module: path.join(packageRoot, "server.js"),
+      rscript: rscriptCommand,
+      r_version: (rVersion.stdout || rVersion.stderr || "").trim(),
+      installation_ok: installationOk,
+      configured: codex.configured,
+      codex_configuration: codex,
+      runtime_ready: true,
+      integration_active: rstudio.integration_active,
+      rstudio: rstudio.rstudio,
+      next_action: rstudio.next_action
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "health_check", message: error.message, next_action: "Revisa doctor.ps1 -CheckOnly." }, null, 2) }] };
+  }
+});
+
+server.tool("mcp_r_local_capabilities", "Devuelve las capacidades analíticas y los paquetes base disponibles para el agente.", {}, async () => {
+  try {
+    const file = path.join(packageRoot, "paquetes-base-r.txt");
+    const lines = (await fs.readFile(file, "utf8")).split(/\r?\n/);
+    const categories = {};
+    let category = "Otros";
+    for (const line of lines) {
+      const value = line.trim();
+      if (!value) continue;
+      if (value.startsWith("#")) {
+        category = value.replace(/^#+\s*/, "");
+        categories[category] ||= [];
+      } else {
+        categories[category] ||= [];
+        categories[category].push(value);
+      }
+    }
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      server_name: "mcp-r-local",
+      release: "0.5.0",
+      modes: ["headless_rscript", "rstudio_visible"],
+      capabilities: ["descriptive", "inferential", "regression", "distributions", "correlations", "doe", "visualization", "dashboards", "reports"],
+      package_categories: categories
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "capabilities", message: error.message, next_action: "Reinstala el paquete desde GitHub." }, null, 2) }] };
+  }
+});
+
+server.tool("rstudio_health_check", "Detecta RStudio Desktop visible, sesiones ocultas y estado del puente administrado. Nunca cierra procesos.", {}, async () => {
+  try {
+    return { content: [{ type: "text", text: JSON.stringify(await getRStudioHealth(), null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "rstudio_health_check", message: error.message, next_action: "Revisa la instalación de RStudio Desktop." }, null, 2) }] };
+  }
+});
+
+server.tool("rstudio_start_visible_session", "Abre una sesión administrada y visible de RStudio. Si detecta una sesión existente sin puente, primero devuelve una solicitud de confirmación; nunca cierra una sesión silenciosamente.", {
+  confirm: z.boolean().default(false).describe("Usa true solo después de confirmar que se puede cerrar la sesión detectada.")
+}, async ({ confirm }) => {
+  try {
+    const current = await getRStudioHealth();
+    if (current.rstudio.visible && current.rstudio.bridge_active) {
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "ready", already_ready: true, next_action: "Usa analizar_rstudio." }, null, 2) }] };
+    }
+    if (current.rstudio.process_state.any_running && !confirm) {
+      return { content: [{ type: "text", text: JSON.stringify({
+        ok: false,
+        stage: "confirmation_required",
+        requires_confirmation: true,
+        process_state: current.rstudio.process_state,
+        message: "Se detectó RStudio o una sesión R abierta sin el puente administrado.",
+        consequence: "Se cerrarán los procesos detectados y se abrirá una sesión administrada nueva. Guarda cualquier trabajo antes de confirmar.",
+        next_action: "Vuelve a invocar rstudio_start_visible_session con confirm=true después de confirmar."
+      }, null, 2) }] };
+    }
+    const executable = await findRStudioExecutable();
+    if (!executable) {
+      return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "locate_rstudio", message: "No se encontró RStudio Desktop.", next_action: "Instala RStudio Desktop o define RSTUDIO_EXE." }, null, 2) }] };
+    }
+    let closed = null;
+    if (current.rstudio.process_state.any_running && confirm) {
+      closed = await stopRStudioProcesses(current.rstudio.process_state);
+    }
+    await fs.mkdir(rstudioRequestRoot, { recursive: true });
+    const env = {
+      ...process.env,
+      MCP_R_LOCAL_BRIDGE_DIR: rstudioRoot,
+      MCP_R_LOCAL_BRIDGE_SCRIPT: rstudioBridgeScript,
+      R_PROFILE_USER: rstudioProfile,
+      R_LIBS_USER: rLibrary
+    };
+    const child = spawn(executable, [rstudioProject], { detached: true, windowsHide: false, stdio: "ignore", env });
+    child.unref();
+    const ready = await waitForBridge();
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: ready.rstudio.bridge_active,
+      stage: ready.rstudio.bridge_active ? "ready" : "start_timeout",
+      closed,
+      process_state: ready.rstudio.process_state,
+      bridge: ready.rstudio.bridge,
+      next_action: ready.rstudio.bridge_active
+        ? "RStudio está listo; usa analizar_rstudio."
+        : "RStudio se abrió, pero el puente no respondió. Revisa el log y no repitas automáticamente."
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "start_rstudio", message: error.message, next_action: "Ejecuta rstudio_health_check y revisa el estado antes de reintentar." }, null, 2) }] };
+  }
+});
+
+server.tool("rstudio_reset_stale_session", "Cierra solo procesos ocultos de RStudio/R que el diagnóstico considere huérfanos. Nunca cierra una ventana visible.", {
+  confirm: z.boolean().default(false).describe("Debe ser true después de revisar los PID informados por rstudio_health_check.")
+}, async ({ confirm }) => {
+  try {
+    const health = await getRStudioHealth();
+    if (health.rstudio.process_state.visible) {
+      return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "reset_blocked", message: "Existe una ventana visible; usa rstudio_start_visible_session y confirma explícitamente si deseas reemplazarla.", next_action: "No se cerró ningún proceso." }, null, 2) }] };
+    }
+    if (!health.rstudio.process_state.any_running) {
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "reset_not_needed", message: "No se detectaron procesos ocultos de RStudio.", next_action: "Usa rstudio_start_visible_session." }, null, 2) }] };
+    }
+    if (!confirm) {
+      return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "confirmation_required", requires_confirmation: true, process_state: health.rstudio.process_state, next_action: "Vuelve a llamar con confirm=true después de confirmar." }, null, 2) }] };
+    }
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "reset", reset: await stopRStudioProcesses(health.rstudio.process_state), next_action: "Usa rstudio_start_visible_session." }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "reset", message: error.message, next_action: "No reintentes hasta revisar el estado." }, null, 2) }] };
+  }
+});
+
+server.tool("analizar_rstudio", "Ejecuta R mediante la consola visible de RStudio, usando copias temporales, y verifica el historial de la consola y la integridad del original.", {
+  code: z.string().min(1).max(100000).describe("Código R del análisis. Usa input_dir, input_files, data y output_dir; no uses rutas absolutas ni operaciones del sistema."),
+  input_files: z.array(z.string().min(1)).max(50).default(["data.csv"]).describe("Archivos relativos dentro de la entrada configurada.")
+}, async ({ code, input_files }) => {
+  try {
+    const result = await runRStudioAnalysis(code, input_files);
+    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "analizar_rstudio", message: error.message, next_action: "Revisa rstudio_health_check, la carpeta de salida y los logs antes de reintentar." }, null, 2) }] };
+  }
+});
+
+
+server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repositorio autorizado, crea un respaldo verificable y ejecuta el diagnóstico. Requiere confirmación.", {
+  repository_url: z.string().url().default("https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git"),
+  confirm: z.boolean().default(false).describe("Debe ser true después de confirmar la actualización y el respaldo.")
+}, async ({ repository_url, confirm }) => {
+  const allowed = [
+    "https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git",
+    "https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia.git"
+  ];
+  const normalized = repository_url.replace(/\/$/, "");
+  if (!allowed.includes(normalized)) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "validation", message: "Repositorio no autorizado.", allowed_repositories: allowed, next_action: "Usa el repositorio autorizado." }, null, 2) }] };
+  }
+  if (!confirm) {
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: false,
+      stage: "confirmation_required",
+      requires_confirmation: true,
+      repository: normalized,
+      target_root: packageRoot,
+      consequence: "Se creará un respaldo y se actualizarán los archivos del MCP. Codex deberá reiniciarse después.",
+      next_action: "Vuelve a invocar mcp_r_local_update_from_github con confirm=true después de confirmar."
+    }, null, 2) }] };
+  }
+  try {
+    const script = path.join(packageRoot, "actualizar.ps1");
+    const result = await runProcess("powershell.exe", [
+      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+      "-RepositoryUrl", normalized,
+      "-TargetRoot", packageRoot,
+      "-ConfirmUpdate"
+    ], { timeoutMs: 30 * 60 * 1000 });
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "check_passed", stdout: result.stdout, stderr: result.stderr, next_action: "Reinicia Codex y ejecuta mcp_r_local_health_check." }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "update", message: error.message, next_action: "Conserva el respaldo, revisa runtime/update-state.json y usa recuperar.ps1 si es necesario." }, null, 2) }] };
+  }
+});
+
+server.tool("mcp_r_local_recover", "Recupera el MCP desde un respaldo creado por actualizar.ps1. Requiere confirmación explícita.", {
+  backup_path: z.string().min(1),
+  confirm: z.boolean().default(false).describe("Debe ser true después de revisar la ruta del respaldo.")
+}, async ({ backup_path, confirm }) => {
+  const candidate = path.resolve(backup_path);
+  const expectedParent = path.dirname(packageRoot);
+  if (path.dirname(candidate) !== expectedParent || !path.basename(candidate).startsWith("mcp-r-local-backup-")) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "validation", message: "La ruta del respaldo no está junto a la instalación o no tiene el nombre esperado.", next_action: "Usa la ruta exacta informada por la actualización." }, null, 2) }] };
+  }
+  if (!confirm) {
+    return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "confirmation_required", requires_confirmation: true, backup_path: candidate, consequence: "Se reemplazará la instalación actual por el respaldo y se conservará una copia del estado actual.", next_action: "Vuelve a invocar mcp_r_local_recover con confirm=true después de confirmar." }, null, 2) }] };
+  }
+  try {
+    const script = path.join(packageRoot, "recuperar.ps1");
+    const result = await runProcess("powershell.exe", [
+      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+      "-TargetRoot", packageRoot,
+      "-BackupRoot", candidate,
+      "-ConfirmRecovery"
+    ], { timeoutMs: 10 * 60 * 1000 });
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "recovered", stdout: result.stdout, stderr: result.stderr, next_action: "Reinicia Codex y ejecuta mcp_r_local_health_check." }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "recover", message: error.message, next_action: "No repitas la recuperación; revisa los respaldos manualmente." }, null, 2) }] };
+  }
+});
 
 server.tool("listar_entradas", "Lista los archivos disponibles en la carpeta de entrada configurada. Úsala antes de elegir archivos para analizar.", {}, async () => {
   try {
