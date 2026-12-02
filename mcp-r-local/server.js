@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const server = new McpServer({ name: "mcp-r-local", version: "0.5.0" });
+const server = new McpServer({ name: "mcp-r-local", version: "0.5.1" });
 const inputRoot = path.resolve(process.env.MCP_R_LOCAL_INPUT || path.join(os.homedir(), "mcp-r-local", "entrada"));
 const outputRoot = path.resolve(process.env.MCP_R_LOCAL_OUTPUT || path.join(inputRoot, "..", "salidas"));
 const rLibrary = path.resolve(process.env.MCP_R_LOCAL_R_LIBRARY || path.join(inputRoot, "..", "R-library"));
@@ -481,7 +481,7 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
       stage: "health_check",
       server_name: "mcp-r-local",
       package_name: "mcp-r-local",
-      release: "0.5.0",
+      release: "0.5.1",
       package_root: packageRoot,
       server_module: path.join(packageRoot, "server.js"),
       rscript: rscriptCommand,
@@ -519,7 +519,7 @@ server.tool("mcp_r_local_capabilities", "Devuelve las capacidades analíticas y 
     return { content: [{ type: "text", text: JSON.stringify({
       ok: true,
       server_name: "mcp-r-local",
-      release: "0.5.0",
+      release: "0.5.1",
       modes: ["headless_rscript", "rstudio_visible"],
       capabilities: ["descriptive", "inferential", "regression", "distributions", "correlations", "doe", "visualization", "dashboards", "reports"],
       package_categories: categories
@@ -623,7 +623,7 @@ server.tool("analizar_rstudio", "Ejecuta R mediante la consola visible de RStudi
 });
 
 
-server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repositorio autorizado, crea un respaldo verificable y ejecuta el diagnóstico. Requiere confirmación.", {
+server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repositorio autorizado mediante un actualizador independiente. Requiere confirmación y ejecuta respaldo, copia, dependencias y diagnóstico.", {
   repository_url: z.string().url().default("https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git"),
   confirm: z.boolean().default(false).describe("Debe ser true después de confirmar la actualización y el respaldo.")
 }, async ({ repository_url, confirm }) => {
@@ -642,21 +642,50 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
       requires_confirmation: true,
       repository: normalized,
       target_root: packageRoot,
-      consequence: "Se creará un respaldo y se actualizarán los archivos del MCP. Codex deberá reiniciarse después.",
+      consequence: "Se iniciará un actualizador independiente. Creará y verificará el respaldo, actualizará el código, instalará dependencias y ejecutará doctor.ps1. Codex puede permanecer abierto, pero deberá reiniciarse al terminar.",
       next_action: "Vuelve a invocar mcp_r_local_update_from_github con confirm=true después de confirmar."
     }, null, 2) }] };
   }
   try {
     const script = path.join(packageRoot, "actualizar.ps1");
-    const result = await runProcess("powershell.exe", [
+    const args = [
       "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
       "-RepositoryUrl", normalized,
       "-TargetRoot", packageRoot,
       "-ConfirmUpdate"
-    ], { timeoutMs: 30 * 60 * 1000 });
-    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "check_passed", stdout: result.stdout, stderr: result.stderr, next_action: "Reinicia Codex y ejecuta mcp_r_local_health_check." }, null, 2) }] };
+    ];
+    const child = spawn("powershell.exe", args, {
+      cwd: packageRoot,
+      detached: true,
+      windowsHide: false,
+      stdio: "ignore"
+    });
+    child.unref();
+    child.once("error", async error => {
+      try {
+        await fs.mkdir(runtimeRoot, { recursive: true });
+        await fs.writeFile(path.join(runtimeRoot, "update-state.json"), JSON.stringify({
+          ok: false,
+          stage: "updater_launch_failed",
+          message: error.message,
+          repository: normalized,
+          target_root: packageRoot,
+          updated_at: new Date().toISOString()
+        }, null, 2), "utf8");
+      } catch {}
+    });
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      started: true,
+      stage: "update_started",
+      repository: normalized,
+      target_root: packageRoot,
+      updater_pid: child.pid || null,
+      state_file: path.join(runtimeRoot, "update-state.json"),
+      message: "Actualizador independiente iniciado. Creará el respaldo, actualizará los archivos en sitio, instalará dependencias y ejecutará doctor.ps1. No repitas la llamada. Reinicia Codex cuando el estado indique restart_required."
+    }, null, 2) }] };
   } catch (error) {
-    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "update", message: error.message, next_action: "Conserva el respaldo, revisa runtime/update-state.json y usa recuperar.ps1 si es necesario." }, null, 2) }] };
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "updater_launch", message: error.message, next_action: "Conserva la instalación actual y revisa la disponibilidad de PowerShell." }, null, 2) }] };
   }
 });
 
