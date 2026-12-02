@@ -147,8 +147,8 @@ async function findRStudioExecutable() {
   if (process.env.RSTUDIO) candidates.push(process.env.RSTUDIO);
   if (process.env.RSTUDIO_EXE) candidates.push(process.env.RSTUDIO_EXE);
   if (process.platform === "win32") {
-    const programFiles = process.env.ProgramFiles || "C:\\\\Program Files";
-    const programFilesX86 = process.env["ProgramFiles(x86)"] || "C:\\\\Program Files (x86)";
+    const programFiles = process.env.ProgramFiles || "C:\\Program Files";
+    const programFilesX86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
     const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
     candidates.push(
       path.join(programFiles, "RStudio", "bin", "rstudio.exe"),
@@ -168,7 +168,7 @@ async function readRStudioBridgeState() {
     const stat = await fs.stat(rstudioStateFile);
     const state = JSON.parse(await fs.readFile(rstudioStateFile, "utf8"));
     const ageMs = Date.now() - stat.mtimeMs;
-    return { ...state, active: state.status === "ready" && ageMs < 15000, age_ms: Math.round(ageMs) };
+    return { ...state, active: ["ready", "command_received"].includes(state.status) && ageMs < 15000, age_ms: Math.round(ageMs) };
   } catch {
     return { active: false, status: "not_connected", path: rstudioStateFile };
   }
@@ -227,7 +227,7 @@ async function waitForBridge(timeoutMs = 90 * 1000) {
 }
 
 function rString(value) {
-  return JSON.stringify(String(value).replaceAll("\\\\", "/"));
+  return JSON.stringify(String(value).replaceAll("\\", "/"));
 }
 
 function buildRStudioAnalysisCode({ code, inputFiles, stagedInput, analysisOutput, responseFile, logFile, marker, analysisId }) {
@@ -520,13 +520,13 @@ server.tool("rstudio_start_visible_session", "Abre una sesión administrada y vi
         next_action: "Vuelve a invocar rstudio_start_visible_session con confirm=true después de confirmar."
       }, null, 2) }] };
     }
-    let closed = null;
-    if (current.rstudio.process_state.any_running && confirm) {
-      closed = await stopRStudioProcesses(current.rstudio.process_state);
-    }
     const executable = await findRStudioExecutable();
     if (!executable) {
       return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "locate_rstudio", message: "No se encontró RStudio Desktop.", next_action: "Instala RStudio Desktop o define RSTUDIO_EXE." }, null, 2) }] };
+    }
+    let closed = null;
+    if (current.rstudio.process_state.any_running && confirm) {
+      closed = await stopRStudioProcesses(current.rstudio.process_state);
     }
     await fs.mkdir(rstudioRequestRoot, { recursive: true });
     const env = {
