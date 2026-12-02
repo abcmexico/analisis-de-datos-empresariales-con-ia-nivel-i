@@ -69,6 +69,19 @@ if ($userPathParts -notcontains $rscriptDirectory) {
 }
 & $rscriptPath --version
 if ($LASTEXITCODE -ne 0) { throw 'Rscript fue localizado, pero no pudo ejecutar --version.' }
+if ($sourceFull -ne $mcpFull -and (Test-Path -LiteralPath $mcpRoot)) {
+  Write-Host "Ya existe la instalación: $mcpRoot" -ForegroundColor Yellow
+  $respuesta = Read-Host "Escribe RESPALDAR para crear una copia y continuar"
+  if ($respuesta -ne 'RESPALDAR') {
+    throw 'La instalación existente no se modificó. Usa actualizar.ps1 o vuelve a ejecutar cuando estés listo.'
+  }
+  $backup = "{0}-backup-{1}" -f $mcpRoot, (Get-Date -Format 'yyyyMMdd-HHmmss')
+  Copy-Item -LiteralPath $mcpRoot -Destination $backup -Recurse -Force
+  if (-not (Test-Path -LiteralPath (Join-Path $backup 'server.js'))) {
+    throw "No se pudo verificar el respaldo: $backup"
+  }
+  Write-Host "Respaldo creado en: $backup" -ForegroundColor Yellow
+}
 New-Item -ItemType Directory -Path $mcpRoot -Force | Out-Null
 if ($sourceFull -ne $mcpFull) {
   $excluded = @('node_modules', 'entrada', 'codex-mcp-r-local.toml', '.git')
