@@ -12,11 +12,19 @@ Incluye herramientas de diagnóstico, análisis y resultados:
 - `listar_salidas`, `leer_salida`: revisar resultados generados.
 - `resumen_csv`, `prueba_r`: comprobaciones de lectura y conexión con R.
 
+
+Esta versión incluye dos modos de ejecución:
+
+- **Rscript headless**: útil para procesos sin interfaz.
+- **RStudio visible**: el código aparece en la consola de RStudio mediante el puente administrado y se verifica el historial de la consola.
+
+El agente debe usar las herramientas MCP para los análisis. R, Rscript y la consola de RStudio solo se usan directamente durante el bootstrap, el diagnóstico local o la recuperación documentada.
+
 ## Instrucciones para el agente
 
 ### Propósito
 
-Este MCP permite análisis R avanzados sobre copias temporales de los archivos autorizados. Los originales permanecen fuera del espacio de escritura del análisis. El agente puede instalar paquetes CRAN en la biblioteca persistente del MCP y reutilizarlos en análisis posteriores.
+Este MCP permite análisis R avanzados sobre copias temporales de los archivos autorizados. Los originales permanecen fuera del espacio de escritura del análisis. El agente puede instalar paquetes CRAN en la biblioteca persistente del MCP y reutilizarlos en análisis posteriores. Cuando se solicita RStudio visible, el MCP detecta sesiones existentes, solicita confirmación antes de cerrar una sesión y abre una sesión administrada con puente.
 
 ### Flujo recomendado
 
@@ -26,6 +34,19 @@ Este MCP permite análisis R avanzados sobre copias temporales de los archivos a
 4. Ejecuta `analizar_r` con el código R del análisis. El agente puede usar `input_dir`, `input_files`, `data` y `output_dir`. El MCP copia las entradas a un espacio temporal y guarda resultados en `salidas`.
 5. Usa `listar_salidas` y `leer_salida` para revisar resultados de texto y tablas.
 6. Usa `resumen_csv` y `prueba_r` como comprobaciones de salud o para contrastar cifras, no como sustitutos del análisis avanzado.
+
+### Ejecución mediante RStudio
+
+Cuando el usuario pida trabajar en RStudio, el agente debe:
+
+1. Invocar \`rstudio_health_check\`.
+2. Si RStudio está cerrado, invocar \`rstudio_start_visible_session\`.
+3. Si existe una sesión visible o invisible sin puente, informar los procesos detectados y solicitar confirmación.
+4. Solo después de la confirmación, cerrar esa sesión y abrir una sesión administrada nueva.
+5. Ejecutar el análisis con \`analizar_rstudio\`.
+6. Comprobar \`history_verified: true\` y \`original_integrity: "verified"\`.
+
+No se debe ejecutar primero el análisis con Rscript o manualmente en RStudio para después intentar reproducirlo mediante el MCP.
 
 ### Libertad de análisis
 
@@ -46,6 +67,14 @@ Durante el análisis R recibe únicamente la copia temporal y las variables de t
 
 | Herramienta | Uso |
 | --- | --- |
+| \`mcp_r_local_health_check\` | Diagnostica instalación, runtime y conexión con RStudio. |
+| \`mcp_r_local_capabilities\` | Informa capacidades y paquetes base. |
+| \`rstudio_health_check\` | Detecta RStudio visible, sesiones ocultas y puente activo. |
+| \`rstudio_start_visible_session\` | Abre la sesión administrada; solicita confirmación si debe cerrar otra. |
+| \`rstudio_reset_stale_session\` | Recupera procesos ocultos con confirmación. |
+| \`analizar_rstudio\` | Ejecuta código por la consola visible y verifica historial y originales. |
+| \`mcp_r_local_update_from_github\` | Actualiza con respaldo y diagnóstico. |
+| \`mcp_r_local_recover\` | Recupera un respaldo validado. |
 | `listar_entradas` | Lista archivos disponibles en la entrada autorizada. |
 | `inspeccionar_csv` | Revisa estructura, tipos aproximados, faltantes y muestra de un CSV. |
 | `instalar_paquetes_r` | Instala y conserva paquetes CRAN en `R-library`. |
@@ -59,7 +88,7 @@ Durante el análisis R recibe únicamente la copia temporal y las variables de t
 
 El instalador lee `paquetes-base-r.txt` e instala los paquetes en la biblioteca persistente `R-library`. La lista cubre:
 
-- Datos y preparación: `tidyverse`, `data.table`, `readxl`, `openxlsx`, `writexl`, `jsonlite`, `janitor`, `lubridate`, `tidymodels`.
+- Datos y preparación: `tidyverse`, `data.table`, `readxl`, `openxlsx`, `writexl`, `jsonlite`, `rstudioapi`, `later`, `janitor`, `lubridate`, `tidymodels`.
 - Hipótesis e inferencia: `rstatix`, `infer`, `effectsize`, `emmeans`, `multcomp`, `coin`, `pwr`, `DescTools`, `psych`.
 - Regresiones y modelos: `car`, `lmtest`, `sandwich`, `glmnet`, `lme4`, `nlme`, `performance`, `parameters`, `forecast`, `tsibble`, `fable`, `feasts`.
 - Distribuciones: `fitdistrplus`, `actuar`, `extraDistr`, `SuppDists`, `distributional`.
@@ -78,6 +107,7 @@ La instalación inicial puede tardar y requiere conexión a CRAN. Los paquetes s
 - Windows x64.
 - Node.js LTS.
 - R 4.6.1 o una versión compatible. El instalador detecta `Rscript.exe` en las rutas estándar aunque no esté en PATH.
+- RStudio Desktop para Windows si se desea ejecución visible.
 - Codex local.
 
 ## Instalación recomendada mediante clonación
@@ -253,29 +283,36 @@ notepad (Join-Path $env:USERPROFILE '.codex\config.toml')
 
 Si ya existe un bloque llamado `[mcp_servers.mcp-r-local]`, reemplaza ese bloque por el nuevo. No lo pegues dos veces.
 
-## Verificación
+## Verificación de aceptación
 
-1. Copia el archivo de prueba incluido en el paquete a la carpeta de entrada. Desde la carpeta `mcp-r-local`, copia y pega:
+La aceptación debe comenzar desde el repositorio publicado en GitHub y seguir estos pasos:
 
-```powershell
-Copy-Item .\datos.csv (Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada\data.csv') -Force
-```
+1. Copia \`datos.csv\` a la carpeta \`entrada\`.
+2. Reinicia Codex después de configurar el MCP.
+3. Abre una conversación nueva y pide:
 
-Si tu OneDrive usa la carpeta `Documents`, cambia `Documentos` por `Documents`.
+> Usa exclusivamente \`mcp-r-local\`. Ejecuta primero \`mcp_r_local_health_check\` y después \`rstudio_health_check\`. No uses Rscript, shell ni cálculos manuales para sustituir las herramientas MCP.
 
-El archivo debe quedar como:
+4. Si RStudio está cerrado, pide:
 
-`C:\Users\TU_USUARIO\OneDrive\Documentos\ChatGPT\MCP\mcp-r-local\entrada\data.csv`
+> Usa \`rstudio_start_visible_session\` para abrir una sesión administrada y visible.
 
-2. En una conversación nueva de Codex pide:
+5. Si el resultado informa que existe una sesión visible sin puente, revisa el mensaje. Solo después de confirmar, pide de nuevo la herramienta con \`confirm=true\`. El MCP cerrará la sesión detectada y abrirá una sesión administrada nueva.
+6. Pide al agente:
 
-> Invoca `resumen_csv` del servidor `mcp-r-local` sin argumentos y muéstrame filas, suma y mediana.
+> Usa \`listar_entradas\` e \`inspeccionar_csv\` para revisar el archivo sin modificarlo.
 
-3. Después pide:
+7. Ejecuta un análisis visible:
 
-> Invoca `prueba_r` del servidor `mcp-r-local` sin argumentos y muéstrame la versión de R, filas, suma y mediana.
+> Usa \`analizar_rstudio\` para calcular filas y suma de la primera columna, y escribe el resultado en \`output_dir/aceptacion.csv\`. Devuelve el resultado completo del MCP.
 
-4. La herramienta debe aparecer como llamada MCP. Si el resultado esperado no coincide, no sustituyas la llamada con un cálculo del chat.
+8. La respuesta debe demostrar: \`mode: rstudio_visible\`, \`history_verified: true\` y \`original_integrity: verified\`.
+9. Usa \`listar_salidas\` y \`leer_salida\` para revisar el resultado.
+10. Para probar actualización, pide:
+
+> Usa \`mcp_r_local_update_from_github\`. Primero informa el respaldo y pide confirmación. No actualices hasta que confirme.
+
+La prueba no debe ejecutar primero el análisis con Rscript, desde una consola manual de RStudio o mediante comandos locales para después compararlo. Esos comandos solo están permitidos para instalar, diagnosticar o recuperar el MCP.
 
 ## Uso con el ejemplo de clínicas
 
@@ -291,7 +328,10 @@ El instalador no elimina clones ni directorios de intentos anteriores. Si todav�
 - **No se encuentra data.csv:** verifica que el archivo esté en la carpeta de entrada exacta y que se llame `data.csv`.
 - **La fuente está dentro de ChatGPT:** mueve el clon a una carpeta como `Downloads\mcp-r-local-source` y vuelve a ejecutar `Instalar.ps1`. El instalador rechaza fuentes colocadas dentro de `ChatGPT` para evitar copias anidadas.
 - **Aparece el directorio antiguo:** el instalador no lo crea en una ejecución nueva; corresponde a un clon anterior. Elimina solo esa carpeta histórica si no contiene archivos propios.
-- **La herramienta devuelve error:** conserva el mensaje completo y verifica primero `node --version`, `npm --version` y `Rscript --version`.
+- **La herramienta devuelve error:** conserva el resultado completo, ejecuta `doctor.ps1 -CheckOnly` y después `mcp_r_local_health_check`.
+- **RStudio está abierto pero no hay puente:** ejecuta `rstudio_health_check`; no cierres la sesión manualmente. Usa `rstudio_start_visible_session` y confirma solo cuando el MCP informe los PID y la consecuencia.
+- **Existe una sesión oculta:** no se cerrará automáticamente. Revisa los PID y confirma la llamada solo si aceptas cerrar esa sesión.
+- **El análisis visible vence el timeout:** no repitas la escritura automáticamente. Revisa la carpeta de salida, `rstudio.log` y el estado informado.
 
 ## Seguridad
 
