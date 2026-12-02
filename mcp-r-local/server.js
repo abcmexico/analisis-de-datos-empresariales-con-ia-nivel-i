@@ -381,6 +381,8 @@ async function runAnalysis(code, inputFiles) {
   await fs.mkdir(rLibrary, { recursive: true });
   const analysisId = Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex");
   const analysisOutput = path.join(outputRoot, analysisId);
+  const logFile = path.join(analysisOutput, "run.log");
+  const manifestFile = path.join(analysisOutput, "manifest.json");
   await fs.mkdir(analysisOutput, { recursive: true });
   const staged = await stageInputFiles(inputFiles);
   const scriptFile = path.join(staged.workDir, "analysis.R");
@@ -394,29 +396,47 @@ async function runAnalysis(code, inputFiles) {
   ].join("\n");
   await fs.writeFile(scriptFile, wrapper, "utf8");
   try {
-    const result = await runProcess(rscriptCommand, ["--vanilla", scriptFile], {
-      cwd: staged.workDir,
-      env: {
-        R_LIBS_USER: rLibrary,
-        MCP_R_LOCAL_INPUT: staged.stagedInput,
-        MCP_R_LOCAL_OUTPUT: analysisOutput,
-        MCP_R_LOCAL_R_LIBRARY: rLibrary,
-        MCP_ANALYSIS_INPUT_DIR: staged.stagedInput,
-        MCP_ANALYSIS_OUTPUT_DIR: analysisOutput,
-        MCP_ANALYSIS_INPUT_FILES: inputFiles.join("\n")
-      }
-    });
+    let result;
+    try {
+      result = await runProcess(rscriptCommand, ["--vanilla", scriptFile], {
+        cwd: staged.workDir,
+        env: {
+          R_LIBS_USER: rLibrary,
+          MCP_R_LOCAL_INPUT: staged.stagedInput,
+          MCP_R_LOCAL_OUTPUT: analysisOutput,
+          MCP_R_LOCAL_R_LIBRARY: rLibrary,
+          MCP_ANALYSIS_INPUT_DIR: staged.stagedInput,
+          MCP_ANALYSIS_OUTPUT_DIR: analysisOutput,
+          MCP_ANALYSIS_INPUT_FILES: inputFiles.join("\n")
+        }
+      });
+      await fs.writeFile(logFile, "STDOUT\n" + result.stdout + "\n\nSTDERR\n" + result.stderr, "utf8");
+    } catch (error) {
+      await fs.writeFile(logFile, "ERROR\n" + error.message, "utf8");
+      throw error;
+    }
     for (const source of staged.sources) {
       if (await sha256(source.source) !== source.hash) {
         throw new Error("La entrada original cambió durante el análisis: " + source.inputFile);
       }
     }
-    return {
+    const manifest = {
       analysis_id: analysisId,
-      input_files: inputFiles,
+      mode: "headless_rscript",
+      status: "completed",
+      input_files: staged.sources.map(source => ({ file: source.inputFile, sha256: source.hash })),
       output_dir: analysisOutput,
+      rscript: rscriptCommand,
+      completed_at: new Date().toISOString()
+    };
+    await fs.writeFile(manifestFile, JSON.stringify(manifest, null, 2), "utf8");
+    return {
+      ...manifest,
+      log_file: logFile,
+      manifest_file: manifestFile,
       stdout: result.stdout,
-      stderr: result.stderr
+      stderr: result.stderr,
+      original_integrity: "verified"
     };
   } finally {
     await fs.rm(staged.workDir, { recursive: true, force: true });
