@@ -54,6 +54,7 @@ try {
     Copy-Item -LiteralPath $_.FullName -Destination $TargetRoot -Recurse -Force
   }
   Write-State 'copy_started' $true 'Archivos de código y configuración actualizados.'
+  Write-State 'setup_started' $true 'Instalando dependencias y ejecutando el diagnóstico.'
   $previousNodeOptions = $env:NODE_OPTIONS
   $useSystemCa = $false
   try {
@@ -81,8 +82,9 @@ try {
   if ($npmExitCode -ne 0) { throw "npm install terminó con código $npmExitCode" }
   & (Join-Path $TargetRoot 'doctor.ps1') -CheckOnly
   if ($LASTEXITCODE -ne 0) { throw 'El diagnóstico posterior a la actualización no fue correcto.' }
-  Write-State 'check_passed' $true 'Actualización y diagnóstico correctos. Reinicia Codex.'
-  Write-Output ("Actualización completada. Respaldo: $backup. Reinicia Codex antes de probar.")
+  Write-State 'check_passed' $true 'Actualización y diagnóstico correctos.'
+  Write-State 'restart_required' $true 'Reinicia Codex antes de probar; si usarás RStudio visible, reinícialo también.'
+  Write-Output ("Actualización completada. Respaldo: $backup. Reinicia Codex y, si usarás RStudio visible, reinicia RStudio antes de probar.")
 } catch {
   Write-State 'failed' $false $_.Exception.Message
   throw
