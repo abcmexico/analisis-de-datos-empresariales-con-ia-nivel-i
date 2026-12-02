@@ -42,10 +42,15 @@ if ($null -ne $rscript -and (Test-Path -LiteralPath (Join-Path $root 'paquetes-b
     ForEach-Object { $_.Trim() } |
     Where-Object { $_ })
   $packageScript = "args <- commandArgs(trailingOnly=TRUE); missing <- args[!vapply(args, requireNamespace, logical(1), quietly=TRUE)]; if (length(missing) > 0) { cat(paste(missing, collapse='\n')); quit(status=2) }"
+  $previousRLibs = $env:R_LIBS_USER
   $env:R_LIBS_USER = $libraryDir
-  $missing = (& $rscript.Source --vanilla -e $packageScript $packageNames 2>&1 | Out-String).Trim()
-  $env:R_LIBS_USER = $null
-  Add-Check 'Paquetes R base' ($LASTEXITCODE -eq 0) ($(if ($LASTEXITCODE -eq 0) { 'Todos disponibles' } else { $missing })) 'Ejecuta Instalar.ps1 para completar paquetes.'
+  try {
+    $missing = (& $rscript.Source --vanilla -e $packageScript $packageNames 2>&1 | Out-String).Trim()
+    $packageExitCode = $LASTEXITCODE
+  } finally {
+    $env:R_LIBS_USER = $previousRLibs
+  }
+  Add-Check 'Paquetes R base' ($packageExitCode -eq 0) ($(if ($packageExitCode -eq 0) { 'Todos disponibles' } else { $missing })) 'Ejecuta Instalar.ps1 para completar paquetes.'
 }
 
 $checks | Format-Table -AutoSize
