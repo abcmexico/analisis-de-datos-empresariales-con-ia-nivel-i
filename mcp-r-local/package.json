@@ -1,6 +1,6 @@
 {
   "name": "mcp-r-local",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "MCP local para análisis R avanzado, RStudio visible y datos originales protegidos.",
