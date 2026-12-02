@@ -5,6 +5,8 @@ readxl
 openxlsx
 writexl
 jsonlite
+rstudioapi
+later
 janitor
 lubridate
 broom
