@@ -200,6 +200,7 @@ El MCP no actualizará ni recuperará una versión sin confirmación explícita.
 - **No se encuentra `Rscript`:** vuelve a ejecutar `Instalar.ps1`; busca R en las rutas estándar y guarda la ruta encontrada en la configuración.
 - **npm muestra un error de certificado:** el instalador intenta usar el almacén de certificados del sistema de Node sin desactivar TLS. Si tu Node es antiguo, actualízalo a Node.js LTS.
 - **Codex no muestra el MCP:** comprueba que copiaste el bloque correcto, que no está duplicado y que reiniciaste Codex.
+- **No aparece `mcp_r_local_update_from_github`:** tu instalación es anterior y todavía no conoce esa herramienta. Haz una actualización de arranque desde GitHub: clona una copia nueva fuera de `ChatGPT\MCP`, ejecuta `Instalar.ps1`, escribe `RESPALDAR` cuando detecte la instalación existente, reemplaza el bloque antiguo de `mcp-r-local` en la configuración de Codex y reinicia Codex. Después debe aparecer la herramienta.
 - **La carpeta final ya existe:** detente. Usa la actualización o crea un respaldo explícito; no mezcles dos clones.
 - **RStudio está abierto sin puente:** ejecuta primero `rstudio_health_check` y espera la solicitud de confirmación del MCP.
 - **Un análisis visible vence el tiempo:** no lo repitas automáticamente. Revisa la carpeta de salida y los logs.
