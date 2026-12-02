@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const server = new McpServer({ name: "mcp-r-local", version: "0.4.0" });
+const server = new McpServer({ name: "mcp-r-local", version: "0.5.0" });
 const inputRoot = path.resolve(process.env.MCP_R_LOCAL_INPUT || path.join(os.homedir(), "mcp-r-local", "entrada"));
 const outputRoot = path.resolve(process.env.MCP_R_LOCAL_OUTPUT || path.join(inputRoot, "..", "salidas"));
 const rLibrary = path.resolve(process.env.MCP_R_LOCAL_R_LIBRARY || path.join(inputRoot, "..", "R-library"));
