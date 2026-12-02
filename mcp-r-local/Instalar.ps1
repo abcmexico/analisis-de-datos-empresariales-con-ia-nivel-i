@@ -83,13 +83,32 @@ if (-not (Test-Path -LiteralPath (Join-Path $mcpRoot 'package.json'))) {
 }
 New-Item -ItemType Directory -Path $inputDir, $outputDir, $rLibrary, $runtimeDir, $rstudioRuntimeDir, (Join-Path $rstudioRuntimeDir 'requests') -Force | Out-Null
 Write-Host 'Instalando dependencias del servidor...' -ForegroundColor Yellow
+$previousNodeOptions = $env:NODE_OPTIONS
+$useSystemCa = $false
+try {
+  & node --use-system-ca --version *> $null
+  $useSystemCa = ($LASTEXITCODE -eq 0)
+} catch {
+  $useSystemCa = $false
+}
+if ($useSystemCa -and ($previousNodeOptions -notmatch '--use-system-ca')) {
+  if ([string]::IsNullOrWhiteSpace($previousNodeOptions)) {
+    $env:NODE_OPTIONS = '--use-system-ca'
+  } else {
+    $env:NODE_OPTIONS = "$previousNodeOptions --use-system-ca"
+  }
+  Write-Host 'Node usará el almacén de certificados del sistema para npm; la verificación TLS permanece activa.' -ForegroundColor DarkGray
+}
+$npmExitCode = 0
 Push-Location $mcpRoot
 try {
-  & npm install --omit=dev
-  if ($LASTEXITCODE -ne 0) { throw "npm install terminó con código $LASTEXITCODE" }
+  & npm install --omit=dev --no-audit --no-fund
+  $npmExitCode = $LASTEXITCODE
 } finally {
   Pop-Location
+  $env:NODE_OPTIONS = $previousNodeOptions
 }
+if ($npmExitCode -ne 0) { throw "npm install terminó con código $npmExitCode" }
 
 $basePackagesFile = Join-Path $mcpRoot 'paquetes-base-r.txt'
 if (Test-Path -LiteralPath $basePackagesFile) {
