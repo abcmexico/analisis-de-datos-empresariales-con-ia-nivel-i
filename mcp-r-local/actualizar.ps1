@@ -54,13 +54,31 @@ try {
     Copy-Item -LiteralPath $_.FullName -Destination $TargetRoot -Recurse -Force
   }
   Write-State 'copy_started' $true 'Archivos de código y configuración actualizados.'
+  $previousNodeOptions = $env:NODE_OPTIONS
+  $useSystemCa = $false
+  try {
+    & node --use-system-ca --version *> $null
+    $useSystemCa = ($LASTEXITCODE -eq 0)
+  } catch {
+    $useSystemCa = $false
+  }
+  if ($useSystemCa -and ($previousNodeOptions -notmatch '--use-system-ca')) {
+    if ([string]::IsNullOrWhiteSpace($previousNodeOptions)) {
+      $env:NODE_OPTIONS = '--use-system-ca'
+    } else {
+      $env:NODE_OPTIONS = "$previousNodeOptions --use-system-ca"
+    }
+  }
+  $npmExitCode = 0
   Push-Location $TargetRoot
   try {
-    & npm install --omit=dev
-    if ($LASTEXITCODE -ne 0) { throw "npm install terminó con código $LASTEXITCODE" }
+    & npm install --omit=dev --no-audit --no-fund
+    $npmExitCode = $LASTEXITCODE
   } finally {
     Pop-Location
+    $env:NODE_OPTIONS = $previousNodeOptions
   }
+  if ($npmExitCode -ne 0) { throw "npm install terminó con código $npmExitCode" }
   & (Join-Path $TargetRoot 'doctor.ps1') -CheckOnly
   if ($LASTEXITCODE -ne 0) { throw 'El diagnóstico posterior a la actualización no fue correcto.' }
   Write-State 'check_passed' $true 'Actualización y diagnóstico correctos. Reinicia Codex.'
