@@ -586,6 +586,70 @@ server.tool("analizar_rstudio", "Ejecuta R mediante la consola visible de RStudi
   }
 });
 
+
+server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repositorio autorizado, crea un respaldo verificable y ejecuta el diagnóstico. Requiere confirmación.", {
+  repository_url: z.string().url().default("https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git"),
+  confirm: z.boolean().default(false).describe("Debe ser true después de confirmar la actualización y el respaldo.")
+}, async ({ repository_url, confirm }) => {
+  const allowed = [
+    "https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git",
+    "https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia.git"
+  ];
+  const normalized = repository_url.replace(/\/$/, "");
+  if (!allowed.includes(normalized)) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "validation", message: "Repositorio no autorizado.", allowed_repositories: allowed, next_action: "Usa el repositorio autorizado." }, null, 2) }] };
+  }
+  if (!confirm) {
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: false,
+      stage: "confirmation_required",
+      requires_confirmation: true,
+      repository: normalized,
+      target_root: packageRoot,
+      consequence: "Se creará un respaldo y se actualizarán los archivos del MCP. Codex deberá reiniciarse después.",
+      next_action: "Vuelve a invocar mcp_r_local_update_from_github con confirm=true después de confirmar."
+    }, null, 2) }] };
+  }
+  try {
+    const script = path.join(packageRoot, "actualizar.ps1");
+    const result = await runProcess("powershell.exe", [
+      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+      "-RepositoryUrl", normalized,
+      "-TargetRoot", packageRoot,
+      "-ConfirmUpdate"
+    ], { timeoutMs: 30 * 60 * 1000 });
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "check_passed", stdout: result.stdout, stderr: result.stderr, next_action: "Reinicia Codex y ejecuta mcp_r_local_health_check." }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "update", message: error.message, next_action: "Conserva el respaldo, revisa runtime/update-state.json y usa recuperar.ps1 si es necesario." }, null, 2) }] };
+  }
+});
+
+server.tool("mcp_r_local_recover", "Recupera el MCP desde un respaldo creado por actualizar.ps1. Requiere confirmación explícita.", {
+  backup_path: z.string().min(1),
+  confirm: z.boolean().default(false).describe("Debe ser true después de revisar la ruta del respaldo.")
+}, async ({ backup_path, confirm }) => {
+  const candidate = path.resolve(backup_path);
+  const expectedParent = path.dirname(packageRoot);
+  if (path.dirname(candidate) !== expectedParent || !path.basename(candidate).startsWith("mcp-r-local-backup-")) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "validation", message: "La ruta del respaldo no está junto a la instalación o no tiene el nombre esperado.", next_action: "Usa la ruta exacta informada por la actualización." }, null, 2) }] };
+  }
+  if (!confirm) {
+    return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "confirmation_required", requires_confirmation: true, backup_path: candidate, consequence: "Se reemplazará la instalación actual por el respaldo y se conservará una copia del estado actual.", next_action: "Vuelve a invocar mcp_r_local_recover con confirm=true después de confirmar." }, null, 2) }] };
+  }
+  try {
+    const script = path.join(packageRoot, "recuperar.ps1");
+    const result = await runProcess("powershell.exe", [
+      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+      "-TargetRoot", packageRoot,
+      "-BackupRoot", candidate,
+      "-ConfirmRecovery"
+    ], { timeoutMs: 10 * 60 * 1000 });
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "recovered", stdout: result.stdout, stderr: result.stderr, next_action: "Reinicia Codex y ejecuta mcp_r_local_health_check." }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "recover", message: error.message, next_action: "No repitas la recuperación; revisa los respaldos manualmente." }, null, 2) }] };
+  }
+});
+
 server.tool("listar_entradas", "Lista los archivos disponibles en la carpeta de entrada configurada. Úsala antes de elegir archivos para analizar.", {}, async () => {
   try {
     const files = await listFiles(inputRoot);
