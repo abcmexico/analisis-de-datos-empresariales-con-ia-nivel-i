@@ -283,36 +283,46 @@ notepad (Join-Path $env:USERPROFILE '.codex\config.toml')
 
 Si ya existe un bloque llamado `[mcp_servers.mcp-r-local]`, reemplaza ese bloque por el nuevo. No lo pegues dos veces.
 
-## Verificación de aceptación
+## Primer uso
 
-La aceptación debe comenzar desde el repositorio publicado en GitHub y seguir estos pasos:
+Después de reiniciar Codex, coloca tus archivos autorizados en la carpeta privada `ChatGPT\MCP\mcp-r-local\entrada`.
 
-1. Copia \`datos.csv\` a la carpeta \`entrada\`.
-2. Reinicia Codex después de configurar el MCP.
-3. Abre una conversación nueva y pide:
+En una conversación nueva, pide al agente que use `mcp-r-local` para revisar y analizar esos archivos. El flujo normal es:
 
-> Usa exclusivamente \`mcp-r-local\`. Ejecuta primero \`mcp_r_local_health_check\` y después \`rstudio_health_check\`. No uses Rscript, shell ni cálculos manuales para sustituir las herramientas MCP.
+1. El agente comprueba la instalación y el estado de RStudio.
+2. Si necesitas trabajar con RStudio visible y está cerrado, el agente abre una sesión administrada.
+3. Si hay una sesión de RStudio sin el puente administrado, el agente informa la situación y solicita confirmación antes de cerrarla.
+4. Después de tu confirmación, el MCP cierra la sesión detectada y abre una sesión administrada nueva.
+5. El análisis se ejecuta mediante las herramientas MCP sobre copias temporales; los resultados se guardan en `salidas`.
+6. El agente puede instalar paquetes adicionales con `instalar_paquetes_r` cuando los necesite.
 
-4. Si RStudio está cerrado, pide:
+Puedes pedir análisis descriptivos, inferenciales, regresiones, distribuciones, correlaciones, DOE, visualizaciones, dashboards y reportes. Para revisar resultados, pide al agente que use `listar_salidas` y `leer_salida`.
 
-> Usa \`rstudio_start_visible_session\` para abrir una sesión administrada y visible.
+El MCP comprueba la integridad de los archivos originales antes y después del análisis. No ejecutes manualmente un análisis con Rscript o desde la consola de RStudio para sustituir una operación que debe realizar el MCP.
 
-5. Si el resultado informa que existe una sesión visible sin puente, revisa el mensaje. Solo después de confirmar, pide de nuevo la herramienta con \`confirm=true\`. El MCP cerrará la sesión detectada y abrirá una sesión administrada nueva.
-6. Pide al agente:
+## Actualizar el MCP
 
-> Usa \`listar_entradas\` e \`inspeccionar_csv\` para revisar el archivo sin modificarlo.
+La actualización se realiza desde una conversación de Codex usando la herramienta `mcp_r_local_update_from_github`.
 
-7. Ejecuta un análisis visible:
+1. Pide al agente:
 
-> Usa \`analizar_rstudio\` para calcular filas y suma de la primera columna, y escribe el resultado en \`output_dir/aceptacion.csv\`. Devuelve el resultado completo del MCP.
+> Usa `mcp_r_local_update_from_github` para actualizar `mcp-r-local`. Primero informa qué respaldo se creará y solicita mi confirmación. No actualices todavía.
 
-8. La respuesta debe demostrar: \`mode: rstudio_visible\`, \`history_verified: true\` y \`original_integrity: verified\`.
-9. Usa \`listar_salidas\` y \`leer_salida\` para revisar el resultado.
-10. Para probar actualización, pide:
+2. Revisa la ruta del MCP y la consecuencia informada.
+3. Si estás de acuerdo, responde: `Confirmo la actualización`.
+4. El MCP descargará la versión autorizada desde GitHub, creará un respaldo junto a la instalación y actualizará solo el código y la configuración.
+5. La carpeta `entrada`, los resultados de `salidas`, la biblioteca `R-library`, el runtime y las dependencias locales se conservan.
+6. Cuando termine, reinicia Codex y pide `mcp_r_local_health_check` para comprobar la versión instalada.
 
-> Usa \`mcp_r_local_update_from_github\`. Primero informa el respaldo y pide confirmación. No actualices hasta que confirme.
+El respaldo tendrá un nombre similar a `mcp-r-local-backup-20261202-153000`. No lo elimines hasta comprobar que la nueva versión funciona.
 
-La prueba no debe ejecutar primero el análisis con Rscript, desde una consola manual de RStudio o mediante comandos locales para después compararlo. Esos comandos solo están permitidos para instalar, diagnosticar o recuperar el MCP.
+## Recuperar una versión anterior
+
+Si una actualización presenta problemas, usa el respaldo informado por el MCP:
+
+> Usa `mcp_r_local_recover` con el respaldo `C:\ruta\mcp-r-local-backup-YYYYMMDD-HHMMSS`. Primero informa qué se reemplazará y solicita mi confirmación.
+
+El MCP pedirá confirmación antes de reemplazar la instalación actual y conservará una copia del estado actual.
 
 ## Uso con el ejemplo de clínicas
 
