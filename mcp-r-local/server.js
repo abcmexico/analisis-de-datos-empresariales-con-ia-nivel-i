@@ -12,6 +12,14 @@ const inputRoot = path.resolve(process.env.MCP_R_LOCAL_INPUT || path.join(os.hom
 const outputRoot = path.resolve(process.env.MCP_R_LOCAL_OUTPUT || path.join(inputRoot, "..", "salidas"));
 const rLibrary = path.resolve(process.env.MCP_R_LOCAL_R_LIBRARY || path.join(inputRoot, "..", "R-library"));
 const rscriptCommand = process.env.RSCRIPT || "Rscript";
+const packageRoot = path.resolve(inputRoot, "..");
+const runtimeRoot = path.resolve(process.env.MCP_R_LOCAL_RUNTIME || path.join(packageRoot, "runtime"));
+const rstudioRoot = path.join(runtimeRoot, "rstudio");
+const rstudioRequestRoot = path.join(rstudioRoot, "requests");
+const rstudioStateFile = path.join(rstudioRoot, "bridge-state.json");
+const rstudioProject = path.join(packageRoot, "MCP-R-Local.Rproj");
+const rstudioProfile = path.join(packageRoot, ".Rprofile.mcp-r-local");
+const rstudioBridgeScript = path.join(packageRoot, "rstudio_bridge.R");
 
 function csvRows(text) {
   const rows = [];
@@ -90,7 +98,208 @@ function runProcess(command, args, options = {}) {
   });
 }
 
+
 const tenMinutes = 10 * 60 * 1000;
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runPowerShell(script, timeoutMs = 20 * 1000) {
+  const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
+  return runProcess(command, ["-NoProfile", "-NonInteractive", "-Command", script], { timeoutMs });
+}
+
+function parseJsonArray(text) {
+  if (!text || !text.trim()) return [];
+  const value = JSON.parse(text);
+  return Array.isArray(value) ? value : [value];
+}
+
+async function getRStudioProcessState() {
+  if (process.platform !== "win32") {
+    return { supported: false, any_running: false, visible: false, visible_pids: [], hidden_pids: [], rsession_pids: [], processes: [] };
+  }
+  const script = "$items = @(Get-Process -Name rstudio,rsession -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ id = $_.Id; name = $_.ProcessName; main_window_handle = [int64]$_.MainWindowHandle; responding = $_.Responding } }); $items | ConvertTo-Json -Compress";
+  try {
+    const result = await runPowerShell(script);
+    const processes = parseJsonArray(result.stdout);
+    const rstudio = processes.filter(item => String(item.name).toLowerCase() === "rstudio");
+    const rsession = processes.filter(item => String(item.name).toLowerCase() === "rsession");
+    const visible = rstudio.filter(item => Number(item.main_window_handle) > 0);
+    const hidden = rstudio.filter(item => Number(item.main_window_handle) === 0);
+    return {
+      supported: true,
+      any_running: processes.length > 0,
+      visible: visible.length > 0,
+      visible_pids: visible.map(item => Number(item.id)),
+      hidden_pids: [...hidden, ...rsession].map(item => Number(item.id)),
+      rsession_pids: rsession.map(item => Number(item.id)),
+      processes
+    };
+  } catch (error) {
+    return { supported: true, any_running: false, visible: false, visible_pids: [], hidden_pids: [], rsession_pids: [], processes: [], error: error.message };
+  }
+}
+
+async function findRStudioExecutable() {
+  const candidates = [];
+  if (process.env.RSTUDIO) candidates.push(process.env.RSTUDIO);
+  if (process.env.RSTUDIO_EXE) candidates.push(process.env.RSTUDIO_EXE);
+  if (process.platform === "win32") {
+    const programFiles = process.env.ProgramFiles || "C:\\\\Program Files";
+    const programFilesX86 = process.env["ProgramFiles(x86)"] || "C:\\\\Program Files (x86)";
+    const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+    candidates.push(
+      path.join(programFiles, "RStudio", "bin", "rstudio.exe"),
+      path.join(programFiles, "RStudio", "rstudio.exe"),
+      path.join(programFilesX86, "RStudio", "bin", "rstudio.exe"),
+      path.join(localAppData, "RStudio", "bin", "rstudio.exe")
+    );
+  }
+  for (const candidate of candidates) {
+    try { await fs.access(candidate); return candidate; } catch {}
+  }
+  return null;
+}
+
+async function readRStudioBridgeState() {
+  try {
+    const stat = await fs.stat(rstudioStateFile);
+    const state = JSON.parse(await fs.readFile(rstudioStateFile, "utf8"));
+    const ageMs = Date.now() - stat.mtimeMs;
+    return { ...state, active: state.status === "ready" && ageMs < 15000, age_ms: Math.round(ageMs) };
+  } catch {
+    return { active: false, status: "not_connected", path: rstudioStateFile };
+  }
+}
+
+async function getRStudioHealth() {
+  const processState = await getRStudioProcessState();
+  const bridge = await readRStudioBridgeState();
+  const visible = processState.visible;
+  const bridgeActive = Boolean(visible && bridge.active);
+  return {
+    ok: true,
+    stage: "health_check",
+    server_name: "mcp-r-local",
+    package_name: "mcp-r-local",
+    package_root: packageRoot,
+    rstudio: {
+      executable: await findRStudioExecutable(),
+      process_state: processState,
+      bridge,
+      visible,
+      bridge_active: bridgeActive
+    },
+    integration_active: bridgeActive,
+    next_action: bridgeActive
+      ? "RStudio visible y conectado; puede ejecutarse analizar_rstudio."
+      : processState.any_running
+        ? "RStudio o una sesión R está abierta sin puente activo. Solicita confirmación antes de cerrarla y abrir una sesión administrada."
+        : "RStudio no está abierto. Invoca rstudio_start_visible_session."
+  };
+}
+
+async function stopRStudioProcesses(processState) {
+  const pids = [...new Set([...processState.visible_pids, ...processState.hidden_pids])].filter(pid => Number.isInteger(pid) && pid > 0);
+  const results = [];
+  for (const pid of pids) {
+    try {
+      const result = await runProcess("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { timeoutMs: 20 * 1000 });
+      results.push({ pid, ok: true, stdout: result.stdout });
+    } catch (error) {
+      results.push({ pid, ok: false, error: error.message });
+    }
+  }
+  await delay(1000);
+  return { requested_pids: pids, results, process_state: await getRStudioProcessState() };
+}
+
+async function waitForBridge(timeoutMs = 90 * 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const health = await getRStudioHealth();
+    if (health.rstudio.visible && health.rstudio.bridge_active) return health;
+    await delay(500);
+  }
+  return getRStudioHealth();
+}
+
+function rString(value) {
+  return JSON.stringify(String(value).replaceAll("\\\\", "/"));
+}
+
+function buildRStudioAnalysisCode({ code, inputFiles, stagedInput, analysisOutput, responseFile, logFile, marker, analysisId }) {
+  const inputFilesR = inputFiles.map(file => rString(file)).join(", ");
+  return [
+    "options(warn=1)",
+    "mcp_marker <- " + rString(marker),
+    "input_dir <- " + rString(stagedInput),
+    "output_dir <- " + rString(analysisOutput),
+    "input_files <- c(" + inputFilesR + ")",
+    "mcp_response_file <- " + rString(responseFile),
+    "mcp_log_file <- " + rString(logFile),
+    "dir.create(output_dir, recursive=TRUE, showWarnings=FALSE)",
+    "mcp_result <- tryCatch({",
+    "  if (file.exists(file.path(input_dir, 'data.csv'))) data <- read.csv(file.path(input_dir, 'data.csv'), check.names=FALSE)",
+    code,
+    "  list(ok=TRUE, error=NULL)",
+    "}, error=function(e) list(ok=FALSE, error=conditionMessage(e)))",
+    "mcp_history <- tryCatch(capture.output(utils::history(max.show=1000)), error=function(e) character())",
+    "mcp_result$history_verified <- any(grepl(mcp_marker, mcp_history, fixed=TRUE))",
+    "mcp_result$analysis_id <- " + rString(analysisId),
+    "mcp_result$input_files <- input_files",
+    "mcp_result$output_dir <- output_dir",
+    "mcp_result$completed_at <- as.character(Sys.time())",
+    "if (requireNamespace('jsonlite', quietly=TRUE)) jsonlite::write_json(mcp_result, mcp_response_file, auto_unbox=TRUE, pretty=TRUE)",
+    "writeLines(capture.output(str(mcp_result)), mcp_log_file)"
+  ].join("\n");
+}
+
+async function waitForJsonFile(file, timeoutMs = tenMinutes) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const stat = await fs.stat(file);
+      if (stat.isFile() && stat.size > 0) return JSON.parse(await fs.readFile(file, "utf8"));
+    } catch {}
+    await delay(500);
+  }
+  throw new Error("RStudio no entregó respuesta antes del timeout. Revisa los logs y no repitas automáticamente la escritura.");
+}
+
+async function runRStudioAnalysis(code, inputFiles) {
+  assertSafeAnalysisCode(code);
+  await fs.mkdir(outputRoot, { recursive: true });
+  await fs.mkdir(rLibrary, { recursive: true });
+  await fs.mkdir(rstudioRequestRoot, { recursive: true });
+  const analysisId = Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex");
+  const analysisOutput = path.join(outputRoot, analysisId);
+  await fs.mkdir(analysisOutput, { recursive: true });
+  const staged = await stageInputFiles(inputFiles);
+  const responseFile = path.join(analysisOutput, "rstudio-response.json");
+  const logFile = path.join(analysisOutput, "rstudio.log");
+  const marker = "MCP_R_LOCAL_" + analysisId;
+  const requestFile = path.join(rstudioRequestRoot, analysisId + ".json");
+  const script = buildRStudioAnalysisCode({ code, inputFiles, stagedInput: staged.stagedInput, analysisOutput, responseFile, logFile, marker, analysisId });
+  try {
+    const health = await getRStudioHealth();
+    if (!health.rstudio.visible || !health.rstudio.bridge_active) {
+      throw new Error("RStudio no está visible o el puente no está activo. Ejecuta primero rstudio_health_check y rstudio_start_visible_session.");
+    }
+    await fs.writeFile(requestFile, JSON.stringify({ id: analysisId, marker, code: script }, null, 2), "utf8");
+    const response = await waitForJsonFile(responseFile);
+    for (const source of staged.sources) {
+      if (await sha256(source.source) !== source.hash) throw new Error("La entrada original cambió durante el análisis: " + source.inputFile);
+    }
+    if (!response.history_verified) throw new Error("No se pudo verificar que el comando quedara en el historial de RStudio. El resultado queda en: " + analysisOutput);
+    return { ...response, mode: "rstudio_visible", request_id: analysisId, output_dir: analysisOutput, original_integrity: "verified" };
+  } finally {
+    try { await fs.rm(requestFile, { force: true }); } catch {}
+    await fs.rm(staged.workDir, { recursive: true, force: true });
+  }
+}
 
 async function readCsv(inputFile = "data.csv") {
   const file = resolveInputFile(inputFile);
