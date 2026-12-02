@@ -147,6 +147,40 @@ El MCP debe realizar el análisis mediante sus herramientas. No ejecutes primero
 
 El instalador prepara una biblioteca privada dentro de `R-library`. Si el agente necesita otro paquete, debe usar `instalar_paquetes_r`. No se modificará la instalación global de R.
 
+## Primera actualización desde una versión antigua
+
+Si Codex dice que no existe `mcp_r_local_update_from_github`, tu instalación es anterior y todavía no conoce esa herramienta. Reiniciar Codex no basta porque sigue cargando el mismo archivo antiguo.
+
+Haz este procedimiento una sola vez desde GitHub:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$descargas = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path
+if ([string]::IsNullOrWhiteSpace($descargas)) { $descargas = Join-Path $env:USERPROFILE 'Downloads' }
+$marca = Get-Date -Format 'yyyyMMdd-HHmmss'
+$fuente = Join-Path $descargas ("mcp-r-local-bootstrap-{0}" -f $marca)
+New-Item -ItemType Directory -Path $fuente -Force | Out-Null
+Set-Location -LiteralPath $fuente
+git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git .\repo
+Set-Location -LiteralPath (Join-Path $fuente 'repo\mcp-r-local')
+Set-ExecutionPolicy -Scope Process Bypass
+.\Instalar.ps1
+```
+
+Cuando el instalador detecte la instalación existente, escribe:
+
+```text
+RESPALDAR
+```
+
+El instalador creará un respaldo y copiará la versión actual desde GitHub. Después abre el archivo TOML generado, reemplaza el bloque antiguo de `mcp-r-local` en `%USERPROFILE%\\.codex\\config.toml`, guarda y reinicia Codex.
+
+No reinicies RStudio durante este arranque. En una conversación nueva pide:
+
+> Usa exclusivamente `mcp-r-local`. Ejecuta `mcp_r_local_health_check` y confirma que está cargada la versión nueva.
+
+Cuando la herramienta `mcp_r_local_update_from_github` aparezca, las siguientes actualizaciones se harán automáticamente desde el MCP, como en FreeCAD.
+
 ## Actualizar el MCP desde Codex
 
 La forma recomendada es pedir la actualización directamente al agente. No necesitas volver a clonar el repositorio ni copiar carpetas manualmente.
