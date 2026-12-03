@@ -90,13 +90,15 @@ Para mcptools, la aceptación mínima es instalar el perfil con confirmación y 
 ## Actualización y recuperación
 
 1. Antes de pedir confirmación, comprueba si mcp_r_local_update_from_github está registrada en la sesión.
-2. Si está disponible, presenta destino y respaldo, espera la confirmación y después llama la herramienta.
+2. Si está disponible, presenta destino y ruta exacta del respaldo; espera la confirmación y pasa esa misma ruta como backup_path.
 3. Si no está disponible, no pidas confirmación para esa herramienta ni sugieras reiniciar Codex. Informa que no hubo cambios y muestra el procedimiento PowerShell del README.
-4. Para cambiar a PowerShell, informa instalación y respaldo y pide confirmación específica para iniciar ese método.
-5. Comprueba que el respaldo exista y que `backup_verified=true`; las rutas relativas y tamaños deben coincidir, y los archivos críticos deben pasar comparación SHA-256.
-6. Comprueba que el actualizador registre `backup_file_count`, `backup_total_bytes` y `log_file` en `runtime/update-state.json`.
-7. Comprueba que `node --check server.js` y `doctor.ps1 -CheckOnly` terminen con código 0 y aparezcan en el registro persistente.
-8. Si la herramienta MCP responde `started`, no lo trates como finalizado. Consulta `mcp_r_local_update_status` hasta que `complete=true` o `failed=true`. En modo PowerShell, revisa directamente `runtime/update-state.json` y el archivo `log_file`.
+4. El procedimiento PowerShell debe descargar el repositorio actual en una carpeta temporal y ejecutar el actualizar.ps1 de esa copia. Nunca debe ejecutar el script dentro de ChatGPT\MCP\mcp-r-local.
+5. Para cambiar a PowerShell, informa instalación y respaldo y pide confirmación específica para iniciar ese método.
+6. Comprueba que el script ejecutado coincida por SHA-256 con el script descargado de GitHub y que el commit fuente quede registrado.
+7. Comprueba que el respaldo exista y que `backup_verified=true`; rutas de archivos/directorios y tamaños deben coincidir, y archivos críticos deben pasar comparación SHA-256.
+8. Comprueba que falten cero paquetes R base de paquetes-base-r.txt tras instalar solo los faltantes en R-library. La falta de mcp/rjags o mcptools se reporta por separado y no bloquea la actualización base.
+9. Comprueba que `node --check server.js` y `doctor.ps1 -CheckOnly` terminen con código 0 y aparezcan en el registro persistente.
+10. Si la herramienta MCP responde `started`, no lo trates como finalizado. Consulta `mcp_r_local_update_status` hasta que `complete=true` o `failed=true`. En modo PowerShell, revisa directamente `runtime/update-state.json` y el archivo `log_file`.
 9. Solo acepta éxito con `ok=true`, `stage=mcp_reload_required`, respaldo existente y verificado, y registro presente. Ante cualquier otro estado, conserva archivos y no repitas la actualización.
 10. Comprueba la detección condicional de RStudio: si `rstudio.exe` o `rsession` estaba abierto, se pide reiniciarlo; si estaba cerrado, no debe pedirse ni iniciarse.
 11. Si la actualización se ejecuta desde una PowerShell abierta por el usuario, confirma que el progreso se ve en esa ventana. Si se lanza desde el MCP y no aparece ventana, no afirmes que fue visible; usa el estado y el registro para comprobar el proceso.
