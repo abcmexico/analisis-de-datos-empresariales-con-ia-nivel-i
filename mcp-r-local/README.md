@@ -227,6 +227,8 @@ El paquete [mcp en CRAN](https://cran.r-project.org/web/packages/mcp/index.html)
 
 El paquete mcp no es el servidor mcp-r-local. El servidor proporciona la orquestación, la ejecución visible en RStudio, el control de archivos originales y la validación; CRAN proporciona el método estadístico.
 
+La [documentación oficial de Posit para mcptools](https://posit-dev.github.io/mcptools/) describe sus dos usos: R como servidor MCP, con sesiones interactivas mediante mcp_session(), y R como cliente MCP mediante mcp_tools(). Este contexto se conserva para futuras integraciones R, pero no sustituye el puente visible de RStudio administrado por este MCP.
+
 Para usarlo se necesita JAGS y la interfaz rjags. Por eso esta capacidad se comprueba por separado: la ausencia de JAGS no debe romper la instalación base del MCP.
 
 ### Contexto oficial de mcptools
