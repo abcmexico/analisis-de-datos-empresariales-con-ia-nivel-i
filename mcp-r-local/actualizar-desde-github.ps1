@@ -38,24 +38,29 @@ try {
   Write-Host "Actualización verificada. Respaldo: $($state.backup_root)" -ForegroundColor Green
 } catch {
   try {
-    $state = $null
+    $previous = $null
     if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
-      $state = ([IO.File]::ReadAllText($stateFile).TrimStart([char]0xFEFF)) | ConvertFrom-Json
+      $previous = ([IO.File]::ReadAllText($stateFile).TrimStart([char]0xFEFF)) | ConvertFrom-Json
     }
-    if ($null -eq $state) {
-      $state = [pscustomobject]@{
-        repository = $normalized
-        target_root = $TargetRoot
-        backup_root = $BackupRoot
-        backup_verified = $false
-        log_file = $null
-      }
+    $state = [pscustomobject]@{
+      ok = $false
+      stage = 'failed'
+      message = $_.Exception.Message
+      repository = $normalized
+      source_commit = if ($previous) { $previous.source_commit } else { $null }
+      target_root = $TargetRoot
+      backup_root = $BackupRoot
+      backup_verified = if ($previous) { [bool]$previous.backup_verified } else { $false }
+      backup_file_count = if ($previous) { $previous.backup_file_count } else { 0 }
+      backup_total_bytes = if ($previous) { $previous.backup_total_bytes } else { 0 }
+      rstudio_was_running = if ($previous) { $previous.rstudio_was_running } else { $false }
+      rstudio_pids = if ($previous) { $previous.rstudio_pids } else { @() }
+      log_file = if ($previous) { $previous.log_file } else { $null }
+      powershell_pid = $PID
+      updated_at = (Get-Date).ToString('o')
     }
-    $state.ok = $false
-    $state.stage = 'failed'
-    $state.message = $_.Exception.Message
-    $state.updated_at = (Get-Date).ToString('o')
     $json = $state | ConvertTo-Json -Depth 6
+    New-Item -ItemType Directory -Path (Split-Path -Parent $stateFile) -Force | Out-Null
     [IO.File]::WriteAllText($stateFile, $json, [System.Text.UTF8Encoding]::new($false))
   } catch {}
   throw
