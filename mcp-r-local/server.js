@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const server = new McpServer({ name: "mcp-r-local", version: "0.6.0" });
+const server = new McpServer({ name: "mcp-r-local", version: "0.7.0" });
 const inputRoot = path.resolve(process.env.MCP_R_LOCAL_INPUT || path.join(os.homedir(), "mcp-r-local", "entrada"));
 const outputRoot = path.resolve(process.env.MCP_R_LOCAL_OUTPUT || path.join(inputRoot, "..", "salidas"));
 const rLibrary = path.resolve(process.env.MCP_R_LOCAL_R_LIBRARY || path.join(inputRoot, "..", "R-library"));
@@ -576,7 +576,7 @@ async function fetchOfficialText(url, headers = {}) {
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch(url, {
-      headers: { "User-Agent": "mcp-r-local/0.6.0", ...headers },
+      headers: { "User-Agent": "mcp-r-local/0.7.0", ...headers },
       signal: controller.signal
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -714,7 +714,7 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
       stage: "health_check",
       server_name: "mcp-r-local",
       package_name: "mcp-r-local",
-      release: "0.6.0",
+      release: "0.7.0",
       package_root: packageRoot,
       server_module: path.join(packageRoot, "server.js"),
       rscript: rscriptCommand,
@@ -831,7 +831,7 @@ server.tool("mcp_r_local_capabilities", "Devuelve las capacidades analíticas y 
     return { content: [{ type: "text", text: JSON.stringify({
       ok: true,
       server_name: "mcp-r-local",
-      release: "0.6.0",
+      release: "0.7.0",
       modes: ["headless_rscript", "rstudio_visible"],
       capabilities: ["descriptive", "inferential", "regression", "distributions", "correlations", "doe", "visualization", "dashboards", "reports", "change_points", "r_mcp_integration"],
       cran_capabilities: await getCranCapabilitiesHealth(),
