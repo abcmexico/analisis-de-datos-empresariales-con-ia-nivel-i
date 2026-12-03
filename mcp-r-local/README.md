@@ -346,18 +346,26 @@ Confirma la versión cargada y el estado de las capacidades CRAN.
 
 Conserva el respaldo hasta comprobar que el MCP funciona.
 
-### Actualización desde Codex
+### Actualización iniciada desde Codex
 
-Cuando el servidor conectado ya disponga de mcp_r_local_update_from_github, también puedes pedirle que inicie el mismo actualizador de PowerShell:
+Antes de pedir confirmación, el agente debe comprobar si la herramienta `mcp_r_local_update_from_github` aparece en la lista de herramientas de esta sesión.
+
+- **Si está disponible:** informa la ruta de instalación y del respaldo; espera la confirmación; después invoca la herramienta.
+- **Si no está disponible:** no pidas confirmación para una herramienta que no puedes ejecutar, no afirmes que el MCP se actualizará y no recomiendes reiniciar Codex para hacer aparecer esa herramienta. Explica que no hubo cambios y ofrece el procedimiento de PowerShell anterior.
+- La confirmación para el actualizador MCP no autoriza por sí misma ejecutar PowerShell. Si se cambia de método, informa la acción y el respaldo de PowerShell y solicita confirmación para ese método antes de iniciarlo.
+- Después de actualizar correctamente desde PowerShell, reinicia Codex para cargar la nueva versión.
+
+Puedes usar este prompt para que el agente siga ese orden:
 
 ~~~text
-Usa exclusivamente el servidor MCP llamado mcp-r-local, instalado en ChatGPT\\MCP\\mcp-r-local.
-Ejecuta mcp_r_local_update_from_github con el repositorio oficial:
-https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
-Primero informa la instalación y el respaldo que crearás. No inicies hasta que yo confirme.
-~~~
+Usa exclusivamente el servidor MCP mcp-r-local, instalado en ChatGPT\\MCP\\mcp-r-local.
 
-Si la herramienta no aparece, usa los pasos de PowerShell anteriores. Reiniciar Codex por sí solo no puede agregar una herramienta que no está en la versión instalada.
+Primero comprueba si mcp_r_local_update_from_github está disponible en esta sesión.
+Si está disponible, informa la instalación y el respaldo que crearás, espera mi confirmación y después ejecútalo con:
+https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
+
+Si no está disponible, no reinicies Codex ni afirmes que actualizaste algo. Indica que no se creó respaldo ni se modificaron archivos y muéstrame el procedimiento de actualización por PowerShell. Antes de ejecutar PowerShell, informa la instalación y el respaldo que creará y solicita una confirmación específica para ese método.
+~~~
 
 ## Recuperar una versión anterior
 
