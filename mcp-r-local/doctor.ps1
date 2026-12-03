@@ -53,6 +53,28 @@ if ($null -ne $rscript -and (Test-Path -LiteralPath (Join-Path $root 'paquetes-b
   Add-Check 'Paquetes R base' ($packageExitCode -eq 0) ($(if ($packageExitCode -eq 0) { 'Todos disponibles' } else { $missing })) 'Ejecuta Instalar.ps1 para completar paquetes.'
 }
 
+
+Write-Host 'Capacidades CRAN avanzadas (informativo)' -ForegroundColor Cyan
+if ($null -ne $rscript) {
+  $cranScript = "args <- commandArgs(trailingOnly=TRUE); ok <- vapply(args, function(pkg) tryCatch(requireNamespace(pkg, quietly=TRUE), error=function(e) FALSE), logical(1)); cat(paste(paste(args, as.character(ok), sep='='), collapse='|'))"
+  $previousRLibs = $env:R_LIBS_USER
+  $env:R_LIBS_USER = $libraryDir
+  try {
+    $cranStatus = (& $rscript.Source --vanilla -e $cranScript mcp rjags coda posterior loo bayesplot tidybayes mcptools 2>&1 | Out-String).Trim()
+    if ([string]::IsNullOrWhiteSpace($cranStatus)) {
+      Write-Warning 'No fue posible consultar las capacidades CRAN.'
+    } else {
+      Write-Host ("CRAN: {0}" -f $cranStatus) -ForegroundColor DarkGray
+      if ($cranStatus -notmatch 'mcp=TRUE') { Write-Warning 'La capacidad CRAN mcp todavía no está lista; revisa JAGS y usa mcp_r_local_install_cran_capabilities.' }
+      if ($cranStatus -notmatch 'mcptools=TRUE') { Write-Host 'mcptools no está instalado; es opcional para servidores MCP escritos en R.' -ForegroundColor DarkGray }
+    }
+  } finally {
+    $env:R_LIBS_USER = $previousRLibs
+  }
+} else {
+  Write-Warning 'No se pudieron revisar las capacidades CRAN porque Rscript no está disponible.'
+}
+
 $checks | Format-Table -AutoSize
 $failed = @($checks | Where-Object { -not $_.Ok })
 if ($failed.Count -eq 0) {

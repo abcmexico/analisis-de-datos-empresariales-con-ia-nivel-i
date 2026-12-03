@@ -1,6 +1,6 @@
 # Validación de aceptación del MCP R Local
 
-Este documento es interno para QA y mantenimiento. La guía pública para usuarios está en `../README.md`.
+Este documento es interno para QA y mantenimiento. La guía pública para usuarios está en [README.md](../README.md).
 
 ## Regla principal
 
@@ -9,47 +9,103 @@ La aceptación comienza en la revisión publicada en GitHub y sigue el mismo cam
 ## Preparación desde GitHub
 
 1. Usa una PowerShell nueva.
-2. Clona `https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git` en una carpeta temporal de Descargas.
-3. Entra en `mcp-r-local`.
-4. Ejecuta `Instalar.ps1`.
-5. Ejecuta `doctor.ps1 -CheckOnly`.
+2. Clona el repositorio en una carpeta temporal de Descargas.
+3. Entra en mcp-r-local.
+4. Ejecuta Instalar.ps1.
+5. Ejecuta doctor.ps1 -CheckOnly.
 6. Configura Codex y reinícialo.
+7. Conserva el clon temporal fuera de ChatGPT\MCP y no lo uses como instalación final.
 
-## Prueba funcional
+## Prueba funcional de instalación y RStudio
 
-1. Copia un archivo de prueba a la carpeta privada `entrada`.
+1. Copia un archivo CSV de prueba a la carpeta privada entrada.
 2. En una conversación nueva pide:
 
-> Usa exclusivamente `mcp-r-local`. Ejecuta primero `mcp_r_local_health_check` y después `rstudio_health_check`. No uses Rscript, shell ni cálculos manuales para sustituir las herramientas MCP.
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta primero mcp_r_local_health_check y después rstudio_health_check.
+No uses Rscript, shell ni cálculos manuales para sustituir las herramientas MCP.
+~~~
 
-3. Comprueba que el diagnóstico distinga instalación, configuración, runtime e integración RStudio.
-4. Si RStudio está cerrado, pide `rstudio_start_visible_session`.
+3. Comprueba que el diagnóstico distinga instalación, configuración, runtime, capacidades CRAN e integración RStudio.
+4. Si RStudio está cerrado, pide rstudio_start_visible_session.
 5. Si existe una sesión visible u oculta sin puente, la herramienta debe informar el proceso y solicitar confirmación.
-6. Después de confirmar, pide de nuevo la herramienta con `confirm=true`. Debe cerrar la sesión autorizada y abrir una sesión administrada.
-7. Usa `listar_entradas` e `inspeccionar_csv`.
-8. Usa `analizar_rstudio` para un análisis solicitado por el usuario.
-9. Comprueba que el código apareció en la consola visible, que `history_verified` sea `true` y que `original_integrity` sea `verified`.
-10. Usa `listar_salidas` y `leer_salida`.
+6. Después de confirmar, pide de nuevo la herramienta con confirm=true. Debe cerrar la sesión autorizada y abrir una sesión administrada.
+7. Usa listar_entradas e inspeccionar_csv.
+8. Usa analizar_rstudio para un análisis solicitado por el usuario.
+9. Comprueba que el código apareció en la consola visible, que history_verified sea true y que original_integrity sea verified.
+10. Usa listar_salidas y leer_salida.
 11. Comprueba que el hash del original no cambió.
 
 Los análisis no deben ejecutarse primero de forma manual para después reproducirlos mediante el MCP. La shell queda limitada a instalación, diagnóstico y recuperación.
 
+## Prueba de capacidades CRAN
+
+### Diagnóstico sin cambios
+
+Pide:
+
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta mcp_r_local_cran_health_check y devuelve el resultado completo.
+No instales paquetes todavía.
+~~~
+
+Debe reportar dos perfiles:
+
+- cran_mcp_change_points: paquete mcp, rjags, dependencias bayesianas y JAGS.
+- cran_mcptools: paquete mcptools para servidores y clientes MCP escritos en R.
+
+### Preparación con confirmación
+
+1. Si falta JAGS, el diagnóstico debe indicar la URL oficial y no intentar instalar rjags.
+2. Pide al agente:
+
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta mcp_r_local_install_cran_capabilities con profile=mcp.
+Primero informa los paquetes, la biblioteca privada y los requisitos. No instales nada hasta que confirme.
+~~~
+
+3. Comprueba que la primera respuesta tenga requires_confirmation=true y no instale paquetes.
+4. Confirma explícitamente.
+5. Comprueba que la instalación use la biblioteca privada R-library.
+6. Ejecuta de nuevo mcp_r_local_cran_health_check y confirma que cran_mcp_change_points.ready sea true.
+
+### Análisis visible de puntos de cambio
+
+Con un CSV de prueba que tenga una variable de respuesta y una variable ordenada de tiempo, pide al agente que:
+
+1. Use analizar_rstudio.
+2. Verifique primero que el perfil CRAN mcp está listo.
+3. Ejecute un modelo de múltiples segmentos con mcp.
+4. Genere resumen, diagnósticos de convergencia, intervalos posteriores, predicciones y una gráfica.
+5. Escriba todos los resultados únicamente en output_dir.
+6. Devuelva mode=rstudio_visible, history_verified=true y original_integrity=verified.
+
+El código de análisis no debe usar rutas absolutas ni operaciones de archivos, sistema o instalación de paquetes. La herramienta debe enviar el código a la consola visible de RStudio y verificarlo en el historial.
+
+Para mcptools, la aceptación mínima es instalar el perfil con confirmación y demostrar que cran_mcptools.ready sea true. No es necesario usar mcptools para los análisis estadísticos de mcp-r-local, porque el servidor principal está implementado en Node.js.
+
 ## Actualización y recuperación
 
-1. Pide `mcp_r_local_update_from_github` sin confirmación. Debe explicar la actualización y no modificar nada.
+1. Pide mcp_r_local_update_from_github sin confirmación. Debe explicar la actualización y no modificar nada.
 2. Confirma la actualización.
-3. Comprueba el respaldo, la etapa informada y la conservación de `entrada`, `salidas`, `R-library` y `runtime`.
+3. Comprueba el respaldo, la etapa informada y la conservación de entrada, salidas, R-library y runtime.
 4. Comprueba que el diagnóstico posterior sea correcto y que indique reiniciar Codex.
-5. Reinicia Codex y repite `mcp_r_local_health_check`.
-6. Usa `mcp_r_local_recover` únicamente con confirmación explícita.
+5. Reinicia Codex y repite mcp_r_local_health_check y mcp_r_local_cran_health_check.
+6. Usa mcp_r_local_recover únicamente con confirmación explícita.
 
 ## Evidencia mínima
 
-- Repositorio y commit probados.
-- Sistema operativo y versiones de Node, npm, R y RStudio.
-- Resultado de `doctor.ps1 -CheckOnly`.
-- Resultado de `mcp_r_local_health_check` y `rstudio_health_check`.
+- Repositorio, rama y commit probados.
+- Sistema operativo y versiones de Node, npm, R, RStudio y JAGS cuando aplique.
+- Resultado de doctor.ps1 -CheckOnly.
+- Resultado de mcp_r_local_health_check y rstudio_health_check.
+- Resultado de mcp_r_local_cran_health_check.
+- Evidencia de confirmación antes de instalar perfiles.
 - Ruta del respaldo.
 - Resultado del análisis visible.
+- Diagnósticos y gráfica del modelo de puntos de cambio.
 - Confirmación de integridad del original.
 - Logs y errores encontrados.

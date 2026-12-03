@@ -30,6 +30,12 @@ pwr
 DescTools
 psych
 
+# Inferencia bayesiana y diagnósticos posteriores
+coda
+posterior
+loo
+bayesplot
+
 # Regresiones, modelos y series de tiempo
 car
 lmtest

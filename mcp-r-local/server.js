@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const server = new McpServer({ name: "mcp-r-local", version: "0.5.1" });
+const server = new McpServer({ name: "mcp-r-local", version: "0.6.0" });
 const inputRoot = path.resolve(process.env.MCP_R_LOCAL_INPUT || path.join(os.homedir(), "mcp-r-local", "entrada"));
 const outputRoot = path.resolve(process.env.MCP_R_LOCAL_OUTPUT || path.join(inputRoot, "..", "salidas"));
 const rLibrary = path.resolve(process.env.MCP_R_LOCAL_R_LIBRARY || path.join(inputRoot, "..", "R-library"));
@@ -20,6 +20,12 @@ const rstudioStateFile = path.join(rstudioRoot, "bridge-state.json");
 const rstudioProject = path.join(packageRoot, "MCP-R-Local.Rproj");
 const rstudioProfile = path.join(packageRoot, ".Rprofile.mcp-r-local");
 const rstudioBridgeScript = path.join(packageRoot, "rstudio_bridge.R");
+const cranCapabilityProfiles = Object.freeze({
+  mcp: ["mcp", "rjags", "coda", "posterior", "loo", "bayesplot", "tidybayes", "MASS", "segmented"],
+  mcptools: ["mcptools"]
+});
+const jagsDownloadUrl = "https://sourceforge.net/projects/mcmc-jags/files/JAGS/4.x/Windows/";
+
 
 function csvRows(text) {
   const rows = [];
@@ -453,6 +459,90 @@ async function installRPackages(packages) {
   return { library: rLibrary, packages, stdout: result.stdout, stderr: result.stderr };
 }
 
+async function checkRPackages(packages) {
+  const script = "args <- commandArgs(trailingOnly=TRUE); ok <- vapply(args, function(pkg) tryCatch(requireNamespace(pkg, quietly=TRUE), error=function(e) FALSE), logical(1)); cat(paste(paste(args, as.character(ok), sep='='), collapse='|'))";
+  try {
+    const result = await runProcess(rscriptCommand, ["--vanilla", "-e", script, ...packages], {
+      env: { R_LIBS_USER: rLibrary },
+      timeoutMs: 30 * 1000
+    });
+    const installed = {};
+    for (const item of result.stdout.split("|").filter(Boolean)) {
+      const separator = item.lastIndexOf("=");
+      if (separator > 0) installed[item.slice(0, separator)] = item.slice(separator + 1) === "TRUE";
+    }
+    const missing = packages.filter(pkg => installed[pkg] !== true);
+    return { ok: missing.length === 0, packages, installed, missing, error: null };
+  } catch (error) {
+    return { ok: false, packages, installed: {}, missing: [...packages], error: error.message };
+  }
+}
+
+async function detectJags() {
+  const candidates = [];
+  if (process.env.JAGS_HOME) candidates.push(process.env.JAGS_HOME);
+  if (process.platform === "win32") {
+    candidates.push(
+      "C:\\Program Files\\JAGS\\JAGS-4.3.2",
+      "C:\\Program Files\\JAGS\\JAGS-4.3.1",
+      "C:\\Program Files\\JAGS\\JAGS-5.0.2",
+      "C:\\Program Files (x86)\\JAGS\\JAGS-4.3.1"
+    );
+  }
+  const executableNames = [
+    ["bin", "jags-terminal.exe"],
+    ["bin", "x64", "jags-terminal.exe"],
+    ["bin", "jags.exe"],
+    ["bin", "x64", "jags.exe"]
+  ];
+  for (const candidate of candidates.filter(Boolean)) {
+    for (const parts of executableNames) {
+      const executable = path.join(candidate, ...parts);
+      try {
+        await fs.access(executable);
+        return { available: true, home: candidate, executable };
+      } catch {}
+    }
+  }
+  if (process.platform !== "win32") {
+    try {
+      const result = await runProcess("which", ["jags"], { timeoutMs: 10 * 1000 });
+      if (result.stdout.trim()) return { available: true, home: null, executable: result.stdout.trim() };
+    } catch {}
+  }
+  return { available: false, home: process.env.JAGS_HOME || null, executable: null };
+}
+
+async function getCranCapabilitiesHealth() {
+  const jags = await detectJags();
+  const mcpPackages = await checkRPackages(cranCapabilityProfiles.mcp);
+  const mcptoolsPackages = await checkRPackages(cranCapabilityProfiles.mcptools);
+  const mcpReady = jags.available && mcpPackages.ok;
+  const mcptoolsReady = mcptoolsPackages.ok;
+  return {
+    checked_at: new Date().toISOString(),
+    profiles: {
+      cran_mcp_change_points: {
+        ready: mcpReady,
+        packages: mcpPackages,
+        system_requirements: { jags: jags, required: true },
+        next_action: mcpReady
+          ? "La capacidad CRAN mcp está lista."
+          : "Instala JAGS y después usa mcp_r_local_install_cran_capabilities con profile=mcp y confirm=true."
+      },
+      cran_mcptools: {
+        ready: mcptoolsReady,
+        packages: mcptoolsPackages,
+        system_requirements: { required: false },
+        next_action: mcptoolsReady
+          ? "La integración R de mcptools está disponible."
+          : "Usa mcp_r_local_install_cran_capabilities con profile=mcptools y confirm=true si necesitas servidores MCP escritos en R."
+      }
+    },
+    jags_download_url: jagsDownloadUrl
+  };
+}
+
 async function runRCheck(inputDir) {
   const file = path.join(resolveInputDirectory(inputDir), "data.csv");
   const script = "args <- commandArgs(trailingOnly=TRUE); x <- read.csv(args[1], check.names=FALSE); v <- suppressWarnings(as.numeric(x[[1]])); v <- v[!is.na(v)]; cat(paste0('R_VERSION=', as.character(getRversion()), '\\nROWS=', nrow(x), '\\nSUM=', sum(v), '\\nMEDIAN=', median(v), '\\n'))";
@@ -468,6 +558,7 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
     await fs.mkdir(runtimeRoot, { recursive: true });
     const rVersion = await runProcess(rscriptCommand, ["--version"], { timeoutMs: 20 * 1000 }).catch(error => ({ stdout: "", stderr: error.message }));
     const rstudio = await getRStudioHealth();
+    const cran_capabilities = await getCranCapabilitiesHealth();
     const codex = await readCodexConfiguration();
     const installationOk = await Promise.all([
       fs.access(path.join(packageRoot, "server.js")),
@@ -481,7 +572,7 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
       stage: "health_check",
       server_name: "mcp-r-local",
       package_name: "mcp-r-local",
-      release: "0.5.1",
+      release: "0.6.0",
       package_root: packageRoot,
       server_module: path.join(packageRoot, "server.js"),
       rscript: rscriptCommand,
@@ -492,10 +583,80 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
       runtime_ready: true,
       integration_active: rstudio.integration_active,
       rstudio: rstudio.rstudio,
-      next_action: rstudio.next_action
+      next_action: rstudio.next_action,
+      cran_capabilities
     }, null, 2) }] };
   } catch (error) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "health_check", message: error.message, next_action: "Revisa doctor.ps1 -CheckOnly." }, null, 2) }] };
+  }
+});
+
+server.tool("mcp_r_local_cran_health_check", "Comprueba la disponibilidad de los paquetes CRAN mcp y mcptools, sus dependencias y JAGS. No instala ni modifica nada.", {}, async () => {
+  try {
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      stage: "cran_capabilities_health_check",
+      ...await getCranCapabilitiesHealth()
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "cran_capabilities_health_check", message: error.message, next_action: "Revisa Rscript y doctor.ps1 -CheckOnly." }, null, 2) }] };
+  }
+});
+
+server.tool("mcp_r_local_install_cran_capabilities", "Prepara paquetes CRAN avanzados en la biblioteca privada del MCP. Requiere confirmación; JAGS debe instalarse aparte.", {
+  profile: z.enum(["mcp", "mcptools", "all"]).default("all").describe("Perfil: mcp para puntos de cambio, mcptools para MCP escrito en R o all para ambos."),
+  confirm: z.boolean().default(false).describe("Debe ser true después de revisar paquetes, biblioteca y requisitos.")
+}, async ({ profile, confirm }) => {
+  const profiles = profile === "all" ? ["mcp", "mcptools"] : [profile];
+  const packages = [...new Set(profiles.flatMap(name => cranCapabilityProfiles[name]))];
+  const requiresJags = profiles.includes("mcp");
+  const jags = await detectJags();
+  if (!confirm) {
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: false,
+      stage: "confirmation_required",
+      requires_confirmation: true,
+      profile,
+      packages,
+      library: rLibrary,
+      system_requirements: requiresJags ? { jags_required: true, jags_available: jags.available, download_url: jagsDownloadUrl } : { jags_required: false },
+      consequence: "Se instalarán los paquetes en la biblioteca privada R-library. No se modificarán datos originales ni la biblioteca global de R.",
+      next_action: "Revisa la lista y vuelve a invocar con confirm=true."
+    }, null, 2) }] };
+  }
+  if (requiresJags && !jags.available) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({
+      ok: false,
+      stage: "jags_required",
+      profile,
+      packages,
+      jags,
+      download_url: jagsDownloadUrl,
+      message: "JAGS no está disponible. No se instalaron paquetes.",
+      next_action: "Instala JAGS desde la URL oficial, reinicia Codex si fue necesario y vuelve a ejecutar mcp_r_local_cran_health_check."
+    }, null, 2) }] };
+  }
+  try {
+    const installation = await installRPackages(packages);
+    const health = await getCranCapabilitiesHealth();
+    return { content: [{ type: "text", text: JSON.stringify({
+      ok: true,
+      stage: "cran_capabilities_installed",
+      profile,
+      installation,
+      health,
+      next_action: "Usa mcp_r_local_cran_health_check y después analiza_rstudio para una prueba visible."
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({
+      ok: false,
+      stage: "cran_capabilities_install",
+      profile,
+      packages,
+      library: rLibrary,
+      message: error.message,
+      next_action: "Revisa JAGS, R-library y el log completo antes de reintentar."
+    }, null, 2) }] };
   }
 });
 
@@ -519,9 +680,10 @@ server.tool("mcp_r_local_capabilities", "Devuelve las capacidades analíticas y 
     return { content: [{ type: "text", text: JSON.stringify({
       ok: true,
       server_name: "mcp-r-local",
-      release: "0.5.1",
+      release: "0.6.0",
       modes: ["headless_rscript", "rstudio_visible"],
-      capabilities: ["descriptive", "inferential", "regression", "distributions", "correlations", "doe", "visualization", "dashboards", "reports"],
+      capabilities: ["descriptive", "inferential", "regression", "distributions", "correlations", "doe", "visualization", "dashboards", "reports", "change_points", "r_mcp_integration"],
+      cran_capabilities: await getCranCapabilitiesHealth(),
       package_categories: categories
     }, null, 2) }] };
   } catch (error) {
