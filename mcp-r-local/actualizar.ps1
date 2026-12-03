@@ -5,16 +5,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $ConfirmUpdate) {
-  Write-Host 'Actualizador de MCP R Local desde GitHub' -ForegroundColor Cyan
-  Write-Host "Repositorio: $RepositoryUrl" -ForegroundColor DarkGray
-  Write-Host "Instalación que se actualizará: $TargetRoot" -ForegroundColor Yellow
-  $plannedBackup = "$TargetRoot-backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-  Write-Host "Respaldo que se creará: $plannedBackup" -ForegroundColor Yellow
-  Write-Host 'Se conservarán entrada, salidas, R-library y runtime.' -ForegroundColor DarkGray
-  $answer = Read-Host "Escribe ACTUALIZAR para continuar"
-  if ($answer -cne 'ACTUALIZAR') { throw 'Actualización cancelada. No se modificó la instalación.' }
-}
 
 $allowed = @(
   'https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git',
@@ -32,6 +22,15 @@ $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $parent = Split-Path -Parent $TargetRoot
 $backup = "$TargetRoot-backup-$timestamp"
 if (Test-Path -LiteralPath $backup) { throw "El respaldo ya existe y no se sobrescribirá: $backup" }
+if (-not $ConfirmUpdate) {
+  Write-Host 'Actualizador de MCP R Local desde GitHub' -ForegroundColor Cyan
+  Write-Host "Repositorio: $normalized" -ForegroundColor DarkGray
+  Write-Host "Instalación que se actualizará: $TargetRoot" -ForegroundColor Yellow
+  Write-Host "Respaldo que se creará: $backup" -ForegroundColor Yellow
+  Write-Host 'Se conservarán entrada, salidas, R-library y runtime.' -ForegroundColor DarkGray
+  $answer = Read-Host "Escribe ACTUALIZAR para continuar"
+  if ($answer -cne 'ACTUALIZAR') { throw 'Actualización cancelada. No se modificó la instalación.' }
+}
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("mcp-r-local-update-" + [guid]::NewGuid().ToString('N'))
 $repoRoot = Join-Path $temp 'repo'
 $stateDir = Join-Path $TargetRoot 'runtime'
