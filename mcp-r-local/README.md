@@ -334,8 +334,8 @@ Espera a que PowerShell indique que la actualización terminó correctamente y m
 
 Después de una actualización correcta:
 
-1. Reinicia Codex para que cargue el servidor y sus herramientas nuevas.
-2. Si vas a analizar con RStudio visible, reinícialo también.
+1. Recarga o reinicia únicamente el servidor MCP `mcp-r-local` desde Codex, si tu versión de Codex ofrece esa opción. No cierres toda la aplicación como primer paso.
+2. El actualizador comprueba si RStudio o `rsession` siguen abiertos y lo indica en el resultado y en `runtime/update-state.json`. Reinicia RStudio solo si el mensaje dice que estaba abierto; si estaba cerrado, no lo abras ni lo reinicies.
 3. En una conversación nueva pide:
 
 ~~~text
@@ -353,7 +353,7 @@ Antes de pedir confirmación, el agente debe comprobar si la herramienta `mcp_r_
 - **Si está disponible:** informa la ruta de instalación y del respaldo; espera la confirmación; después invoca la herramienta.
 - **Si no está disponible:** no pidas confirmación para una herramienta que no puedes ejecutar, no afirmes que el MCP se actualizará y no recomiendes reiniciar Codex para hacer aparecer esa herramienta. Explica que no hubo cambios y ofrece el procedimiento de PowerShell anterior.
 - La confirmación para el actualizador MCP no autoriza por sí misma ejecutar PowerShell. Si se cambia de método, informa la acción y el respaldo de PowerShell y solicita confirmación para ese método antes de iniciarlo.
-- Después de actualizar correctamente desde PowerShell, reinicia Codex para cargar la nueva versión.
+- Después de actualizar correctamente desde PowerShell, recarga únicamente el servidor MCP `mcp-r-local` si Codex ofrece esa opción. Reinicia Codex completo solo si no puedes recargar el servidor por separado. Reinicia RStudio únicamente si el actualizador informó que estaba abierto; si lo detectó cerrado, no hace falta reiniciarlo.
 
 Puedes usar este prompt para que el agente siga ese orden:
 
@@ -383,7 +383,7 @@ Revisa la ruta y responde:
 Confirmo la recuperación.
 ~~~
 
-Al terminar, reinicia Codex y, si utilizarás RStudio visible, reinicia también RStudio. No borres el respaldo hasta validar la recuperación.
+Al terminar, recarga únicamente el servidor MCP `mcp-r-local` si Codex ofrece esa opción. Reinicia Codex completo solo si no puedes recargar ese servidor por separado. Reinicia RStudio únicamente si estaba abierto durante la recuperación y vas a usar el puente visible. No borres el respaldo hasta validar la recuperación.
 
 ## Solución de problemas
 
