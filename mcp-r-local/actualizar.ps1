@@ -40,6 +40,8 @@ $logFile = Join-Path $stateDir ("update-$(Get-Date -Format 'yyyyMMdd-HHmmss').lo
 $backupVerified = $false
 $backupFileCount = 0
 $backupTotalBytes = [long]0
+$rstudioWasRunning = $false
+$rstudioProcessIds = @()
 $transcriptStarted = $false
 
 function Write-State([string]$Stage, [bool]$Ok, [string]$Message) {
@@ -54,6 +56,8 @@ function Write-State([string]$Stage, [bool]$Ok, [string]$Message) {
     backup_verified = $backupVerified
     backup_file_count = $backupFileCount
     backup_total_bytes = $backupTotalBytes
+    rstudio_was_running = $rstudioWasRunning
+    rstudio_pids = @($rstudioProcessIds)
     log_file = $logFile
     powershell_pid = $PID
     updated_at = (Get-Date).ToString('o')
@@ -139,6 +143,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'El diagnóstico posterior a la actualización no fue correcto.' }
   Write-State 'check_passed' $true 'Actualización y diagnóstico correctos.'
   $rstudioProcesses = @(Get-Process -Name rstudio,rsession -ErrorAction SilentlyContinue)
+  $rstudioWasRunning = ($rstudioProcesses.Count -gt 0)
+  $rstudioProcessIds = @($rstudioProcesses | Select-Object -ExpandProperty Id)
   if ($rstudioProcesses.Count -gt 0) {
     $reloadMessage = 'Actualización correcta. Recarga el servidor mcp-r-local desde Codex. RStudio está abierto; reinícialo antes de usar el puente actualizado.'
   } else {
