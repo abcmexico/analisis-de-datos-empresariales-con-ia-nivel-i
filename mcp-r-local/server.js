@@ -790,7 +790,8 @@ server.tool("mcp_r_local_update_status", "Consulta el estado y el registro de la
     const statePath = path.join(runtimeRoot, "update-state.json");
     let state;
     try {
-      state = JSON.parse(await fs.readFile(statePath, "utf8"));
+      const stateText = await fs.readFile(statePath, "utf8");
+      state = JSON.parse(stateText.charCodeAt(0) === 0xfeff ? stateText.slice(1) : stateText);
     } catch (error) {
       if (error.code === "ENOENT") {
         return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "not_started", complete: false, message: "No hay una actualización registrada." }, null, 2) }] };
@@ -844,10 +845,11 @@ server.tool("mcp_r_local_update_status", "Consulta el estado y el registro de la
   }
 });
 
-server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repositorio autorizado mediante un actualizador independiente. Requiere confirmación y ejecuta respaldo, copia, dependencias y diagnóstico.", {
+server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde GitHub usando un bootstrap que descarga y verifica primero el actualizador más reciente. Requiere confirmación explícita.", {
   repository_url: z.string().url().default("https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git"),
-  confirm: z.boolean().default(false).describe("Debe ser true después de confirmar la actualización y el respaldo.")
-}, async ({ repository_url, confirm }) => {
+  backup_path: z.string().optional().describe("Ruta exacta del respaldo mostrada por la llamada de confirmación previa."),
+  confirm: z.boolean().default(false).describe("Debe ser true después de confirmar la instalación y la ruta exacta del respaldo.")
+}, async ({ repository_url, backup_path, confirm }) => {
   const allowed = [
     "https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git",
     "https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia.git"
@@ -856,6 +858,8 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
   if (!allowed.includes(normalized)) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "validation", message: "Repositorio no autorizado.", allowed_repositories: allowed, next_action: "Usa el repositorio autorizado." }, null, 2) }] };
   }
+  const stampDigits = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+  const previewBackup = packageRoot + "-backup-" + stampDigits.slice(0, 8) + "-" + stampDigits.slice(8, 14);
   if (!confirm) {
     return { content: [{ type: "text", text: JSON.stringify({
       ok: false,
@@ -863,28 +867,48 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
       requires_confirmation: true,
       repository: normalized,
       target_root: packageRoot,
-      consequence: "Se iniciará un actualizador independiente. Creará y verificará el respaldo, actualizará el código, instalará dependencias y ejecutará doctor.ps1. Codex puede permanecer abierto. Al terminar, recarga el servidor mcp-r-local desde Codex; reinicia Codex completo solo si no existe una opción para recargar ese servidor.",
-      next_action: "Vuelve a invocar mcp_r_local_update_from_github con confirm=true después de confirmar."
+      backup_root: previewBackup,
+      consequence: "Se descargará el actualizador más reciente fuera de la instalación, verificará que coincide con GitHub, creará y comprobará el respaldo, instalará dependencias Node y solo los paquetes R base faltantes, y ejecutará los diagnósticos. Los perfiles CRAN opcionales mcp/rjags y mcptools se informarán por separado.",
+      next_action: "Tras confirmar instalación y respaldo, vuelve a invocar mcp_r_local_update_from_github con confirm=true y backup_path igual a la ruta mostrada."
     }, null, 2) }] };
   }
+  if (!backup_path) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({
+      ok: false, stage: "backup_path_required", requires_confirmation: true,
+      target_root: packageRoot, backup_root: previewBackup,
+      next_action: "Informa esta ruta exacta y solicita confirmación; después pasa backup_path y confirm=true."
+    }, null, 2) }] };
+  }
+  const candidateBackup = path.resolve(backup_path);
+  const expectedBackupPrefix = packageRoot + "-backup-";
+  if (path.dirname(candidateBackup) !== path.dirname(packageRoot) || !path.basename(candidateBackup).startsWith(path.basename(expectedBackupPrefix))) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "backup_path_invalid", target_root: packageRoot, backup_path: candidateBackup }, null, 2) }] };
+  }
   try {
+    try {
+      await fs.access(candidateBackup);
+      throw new Error("El respaldo indicado ya existe; no se sobrescribirá.");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    const bootstrap = path.join(packageRoot, "actualizar-desde-github.ps1");
+    await fs.access(bootstrap);
     await fs.mkdir(runtimeRoot, { recursive: true });
     await fs.writeFile(path.join(runtimeRoot, "update-state.json"), JSON.stringify({
       ok: true,
       stage: "launching",
       repository: normalized,
       target_root: packageRoot,
-      backup_root: null,
+      backup_root: candidateBackup,
       backup_verified: false,
       log_file: null,
       updated_at: new Date().toISOString()
     }, null, 2), "utf8");
-    const script = path.join(packageRoot, "actualizar.ps1");
     const args = [
-      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", bootstrap,
       "-RepositoryUrl", normalized,
       "-TargetRoot", packageRoot,
-      "-ConfirmUpdate"
+      "-BackupRoot", candidateBackup
     ];
     const child = spawn("powershell.exe", args, {
       cwd: packageRoot,
@@ -914,8 +938,9 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
       target_root: packageRoot,
       updater_pid: child.pid || null,
       state_file: path.join(runtimeRoot, "update-state.json"),
-      window_visibility: "PowerShell se inició con windowsHide=false; la ventana se solicita visible, pero verifica el estado y el registro si no aparece en pantalla.",
-      message: "Actualizador independiente iniciado; esto no significa que haya terminado. Consulta mcp_r_local_update_status hasta que complete=true o failed=true. No repitas la actualización. Si complete=true, recarga el servidor mcp-r-local; reinicia RStudio solo si el estado indica que estaba abierto."
+      backup_root: candidateBackup,
+      window_visibility: "El bootstrap descarga el actualizador actual y solicita una ventana PowerShell visible (windowsHide=false); si no aparece, verifica el estado y el registro.",
+      message: "El bootstrap inició la descarga del actualizador; esto no significa que la actualización haya terminado. Consulta mcp_r_local_update_status hasta complete=true o failed=true. No repitas la operación. Si complete=true, recarga mcp-r-local y reinicia RStudio solo si rstudio_was_running=true."
     }, null, 2) }] };
   } catch (error) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "updater_launch", message: error.message, next_action: "Conserva la instalación actual y revisa la disponibilidad de PowerShell." }, null, 2) }] };
