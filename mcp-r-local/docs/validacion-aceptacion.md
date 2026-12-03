@@ -89,18 +89,18 @@ Para mcptools, la aceptación mínima es instalar el perfil con confirmación y 
 
 ## Actualización y recuperación
 
-1. Con Codex abierto, ejecuta desde PowerShell el actualizador de GitHub siguiendo el README.
-2. Confirma que el script informe la ruta correcta de instalación y el respaldo fechado.
-3. No escribas ACTUALIZAR todavía. Comprueba que el script no haya modificado archivos.
-4. Vuelve a ejecutarlo y confirma escribiendo ACTUALIZAR.
-5. Comprueba que cree y verifique el respaldo, actualice archivos y conserve entrada, salidas, R-library y runtime.
+1. Antes de pedir confirmación, comprueba si mcp_r_local_update_from_github está registrada en la sesión.
+2. Si está disponible, presenta destino y respaldo, espera la confirmación y después llama la herramienta.
+3. Si no está disponible, no pidas confirmación para esa herramienta ni sugieras reiniciar Codex. Informa que no hubo cambios y muestra el procedimiento PowerShell del README.
+4. Para cambiar a PowerShell, informa instalación y respaldo y pide confirmación específica para iniciar ese método.
+5. Comprueba que el actualizador cree y verifique el respaldo, actualice los archivos y conserve entrada, salidas, R-library y runtime.
 6. Comprueba que npm install y doctor.ps1 -CheckOnly terminen correctamente.
-7. Reinicia Codex solo después del mensaje de actualización exitosa. Ejecuta mcp_r_local_health_check y mcp_r_local_cran_health_check en una conversación nueva.
-8. Comprueba que la lista de herramientas cargada incluya mcp_r_local_update_from_github.
-9. Repite la actualización desde el MCP como ruta opcional; debe llamar al mismo actualizar.ps1.
+7. Reinicia Codex solo tras completar la actualización. Después, ejecuta mcp_r_local_health_check y mcp_r_local_cran_health_check en una conversación nueva.
+8. Comprueba que la sesión nueva cargue mcp_r_local_update_from_github.
+9. Prueba la actualización desde el MCP como ruta opcional; debe llamar al mismo actualizar.ps1.
 10. Usa mcp_r_local_recover únicamente con confirmación explícita.
 
-Si la herramienta MCP de actualización no existe, la prueba debe demostrar que el procedimiento de PowerShell permite actualizar la instalación antigua sin depender de ella.
+Una confirmación para el método MCP no autoriza automáticamente el método PowerShell. Si se requiere cambiar de método, solicita confirmación específica para la acción PowerShell.
 
 ## Evidencia mínima
 
