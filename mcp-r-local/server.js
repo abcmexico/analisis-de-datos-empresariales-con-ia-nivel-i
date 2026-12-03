@@ -821,7 +821,8 @@ server.tool("mcp_r_local_update_status", "Consulta el estado y el registro de la
       try { logPathExists = (await fs.stat(state.log_file)).isFile(); } catch {}
     }
     const finalStage = state.stage === "mcp_reload_required";
-    const complete = state.ok === true && finalStage && state.backup_verified === true && backupPathExists && logPathExists;
+    const complete = state.ok === true && finalStage && state.backup_verified === true &&
+      Number(state.backup_file_count) > 0 && backupPathExists && logPathExists;
     const failed = state.ok === false || state.stage === "failed" || state.stage === "updater_launch_failed" ||
       (finalStage && !complete);
     return { content: [{ type: "text", text: JSON.stringify({
