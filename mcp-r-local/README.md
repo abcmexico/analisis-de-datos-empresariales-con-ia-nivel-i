@@ -276,87 +276,88 @@ Para instalar también la integración R de mcptools, usa profile=mcptools. Para
 
 La aceptación del perfil mcp debe incluir un modelo de puntos de cambio, su resumen, diagnóstico de convergencia, predicción o intervalo posterior, una gráfica y la verificación de integridad del archivo de entrada.
 
-## Actualizar el MCP desde Codex
+## Actualizar el MCP desde PowerShell
 
-Esta es la actualización normal después de que la instalación ya reconoce mcp_r_local_update_from_github. No necesitas volver a clonar ni copiar carpetas manualmente.
+PowerShell es la forma recomendada de actualizar mcp-r-local. Funciona aunque Codex todavía esté conectado a una versión antigua que no tenga la herramienta de actualización.
 
-En una conversación nueva de Codex copia:
+### 1. Descarga el actualizador oficial
 
-~~~text
-Usa exclusivamente el servidor MCP llamado mcp-r-local, correspondiente al paquete local mcp-r-local instalado en ChatGPT\\MCP\\mcp-r-local. No uses otro MCP de análisis R.
-
-Ejecuta la herramienta mcp_r_local_update_from_github con esta URL:
-https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
-
-Antes de iniciar, informa qué respaldo crearás y solicita mi confirmación. No actualices nada todavía. Avísame cuando deba reiniciar Codex y RStudio.
-~~~
-
-El agente debe mostrar primero:
-
-- La instalación que actualizará.
-- El repositorio autorizado.
-- La ruta del respaldo.
-- Qué archivos conservará.
-
-Cuando lo revises, responde:
-
-~~~text
-Confirmo la actualización.
-~~~
-
-El actualizador independiente:
-
-1. Descarga la revisión en una carpeta temporal.
-2. Crea y verifica un respaldo junto a mcp-r-local.
-3. Actualiza el código y la configuración del MCP.
-4. Conserva entrada, salidas, R-library, runtime y la configuración generada.
-5. Ejecuta npm install y doctor.ps1 -CheckOnly.
-6. Escribe el estado de la operación en runtime/update-state.json.
-
-No invoques la herramienta dos veces. Espera a que indique restart_required.
-
-Cuando la actualización termine:
-
-1. Reinicia Codex Desktop.
-2. Si vas a usar RStudio visible, reinicia también RStudio.
-3. En una conversación nueva ejecuta mcp_r_local_health_check.
-4. Conserva el respaldo hasta comprobar que la nueva versión funciona.
-
-## Primera actualización desde una instalación antigua
-
-Si Codex responde que mcp_r_local_update_from_github no existe, no es un problema de la URL. La versión instalada es antigua y no conoce esa herramienta; reiniciar Codex por sí solo volverá a cargar el mismo archivo antiguo.
-
-Haz este procedimiento una sola vez desde GitHub:
+Abre PowerShell y copia el bloque completo. Descargará una copia nueva del repositorio dentro de Descargas, separada de la instalación:
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
 $descargas = (New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path
 if ([string]::IsNullOrWhiteSpace($descargas)) { $descargas = Join-Path $env:USERPROFILE 'Downloads' }
 $marca = Get-Date -Format 'yyyyMMdd-HHmmss'
-$fuente = Join-Path $descargas ("mcp-r-local-bootstrap-{0}" -f $marca)
+$fuente = Join-Path $descargas ("mcp-r-local-update-{0}" -f $marca)
 New-Item -ItemType Directory -Path $fuente -Force | Out-Null
 Set-Location -LiteralPath $fuente
-git clone https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git .\repo
-Set-Location -LiteralPath (Join-Path $fuente 'repo\mcp-r-local')
-Set-ExecutionPolicy -Scope Process Bypass
-.\Instalar.ps1
+git clone --depth 1 https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git .\repo
+$actualizador = Join-Path $fuente 'repo\mcp-r-local\actualizar.ps1'
+if (-not (Test-Path -LiteralPath $actualizador)) { throw 'No se encontró el actualizador de GitHub.' }
 ~~~
 
-Cuando el instalador detecte la carpeta existente, escribe RESPALDAR.
+Si no tienes Git, descarga el ZIP de [la rama main](https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i/archive/refs/heads/main.zip), descomprímelo fuera de ChatGPT\MCP y define $actualizador con la ruta a mcp-r-local\actualizar.ps1.
 
-Después:
+### 2. Indica la instalación que quieres actualizar
 
-1. Abre codex-mcp-r-local.toml desde la nueva instalación.
-2. Reemplaza únicamente el bloque antiguo de mcp-r-local en %USERPROFILE%\.codex\config.toml.
-3. Guarda y reinicia Codex.
-4. En una conversación nueva pide:
+Normalmente estará en una de estas carpetas:
+
+~~~powershell
+$opciones = @(
+  (Join-Path $env:USERPROFILE 'OneDrive\Documentos\ChatGPT\MCP\mcp-r-local'),
+  (Join-Path $env:USERPROFILE 'OneDrive\Documents\ChatGPT\MCP\mcp-r-local'),
+  (Join-Path $env:USERPROFILE 'Documents\ChatGPT\MCP\mcp-r-local')
+)
+$instalacion = $opciones | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'server.js') } | Select-Object -First 1
+if (-not $instalacion) { throw 'No se encontró la instalación. Comprueba su ubicación antes de continuar.' }
+Write-Host "Instalación detectada: $instalacion" -ForegroundColor Yellow
+~~~
+
+Comprueba que la ruta mostrada sea la instalación que quieres actualizar.
+
+### 3. Revisa el respaldo y confirma
+
+Ejecuta:
+
+~~~powershell
+& $actualizador -RepositoryUrl 'https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git' -TargetRoot $instalacion
+~~~
+
+El actualizador mostrará el repositorio, la carpeta de instalación y la ruta fechada del respaldo. Para continuar, escribe ACTUALIZAR cuando PowerShell lo solicite. Si no confirmas, no cambia la instalación.
+
+El proceso descarga la revisión publicada, crea y verifica el respaldo, actualiza los archivos, conserva entrada, salidas, R-library y runtime, ejecuta npm install y corre doctor.ps1 -CheckOnly. No cierres Codex para iniciar el proceso.
+
+### 4. Comprueba el resultado y carga la versión nueva
+
+Espera a que PowerShell indique que la actualización terminó correctamente y muestre la ruta del respaldo. Si informa un error, conserva la ventana y el respaldo; no ejecutes el actualizador repetidamente.
+
+Después de una actualización correcta:
+
+1. Reinicia Codex para que cargue el servidor y sus herramientas nuevas.
+2. Si vas a analizar con RStudio visible, reinícialo también.
+3. En una conversación nueva pide:
 
 ~~~text
 Usa exclusivamente mcp-r-local.
-Ejecuta mcp_r_local_health_check y confirma que la versión nueva está cargada.
+Ejecuta mcp_r_local_health_check y mcp_r_local_cran_health_check.
+Confirma la versión cargada y el estado de las capacidades CRAN.
 ~~~
 
-No reinicies RStudio durante este arranque. Cuando el MCP nuevo ya esté cargado, las actualizaciones siguientes se harán con mcp_r_local_update_from_github.
+Conserva el respaldo hasta comprobar que el MCP funciona.
+
+### Actualización desde Codex
+
+Cuando el servidor conectado ya disponga de mcp_r_local_update_from_github, también puedes pedirle que inicie el mismo actualizador de PowerShell:
+
+~~~text
+Usa exclusivamente el servidor MCP llamado mcp-r-local, instalado en ChatGPT\\MCP\\mcp-r-local.
+Ejecuta mcp_r_local_update_from_github con el repositorio oficial:
+https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
+Primero informa la instalación y el respaldo que crearás. No inicies hasta que yo confirme.
+~~~
+
+Si la herramienta no aparece, usa los pasos de PowerShell anteriores. Reiniciar Codex por sí solo no puede agregar una herramienta que no está en la versión instalada.
 
 ## Recuperar una versión anterior
 
