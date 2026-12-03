@@ -396,7 +396,7 @@ async function runAnalysis(code, inputFiles) {
     "options(warn=1)",
     "input_dir <- Sys.getenv('MCP_ANALYSIS_INPUT_DIR')",
     "output_dir <- Sys.getenv('MCP_ANALYSIS_OUTPUT_DIR')",
-    "input_files <- strsplit(Sys.getenv('MCP_ANALYSIS_INPUT_FILES'), '\\n', fixed=TRUE)[[1]]",
+    "input_files <- strsplit(Sys.getenv('MCP_ANALYSIS_INPUT_FILES'), '\n', fixed=TRUE)[[1]]",
     "if (file.exists(file.path(input_dir, 'data.csv'))) data <- read.csv(file.path(input_dir, 'data.csv'), check.names=FALSE)",
     code
   ].join("\n");
@@ -545,7 +545,7 @@ async function getCranCapabilitiesHealth() {
 
 async function runRCheck(inputDir) {
   const file = path.join(resolveInputDirectory(inputDir), "data.csv");
-  const script = "args <- commandArgs(trailingOnly=TRUE); x <- read.csv(args[1], check.names=FALSE); v <- suppressWarnings(as.numeric(x[[1]])); v <- v[!is.na(v)]; cat(paste0('R_VERSION=', as.character(getRversion()), '\\nROWS=', nrow(x), '\\nSUM=', sum(v), '\\nMEDIAN=', median(v), '\\n'))";
+  const script = "args <- commandArgs(trailingOnly=TRUE); x <- read.csv(args[1], check.names=FALSE); v <- suppressWarnings(as.numeric(x[[1]])); v <- v[!is.na(v)]; cat(paste0('R_VERSION=', as.character(getRversion()), '\nROWS=', nrow(x), '\nSUM=', sum(v), '\nMEDIAN=', median(v), '\n'))";
   const result = await runProcess(rscriptCommand, ["--vanilla", "-e", script, file], {
     env: { R_LIBS_USER: rLibrary }
   });
@@ -555,7 +555,7 @@ async function runRCheck(inputDir) {
 
 
 function parseVersion(value) {
-  const match = String(value || "").match(/(\\d+(?:\\.\\d+){1,3})/);
+  const match = String(value || "").match(/(\d+(?:\.\d+){1,3})/);
   if (!match) return null;
   return match[1].split(".").map(part => Number(part));
 }
@@ -589,12 +589,12 @@ async function fetchOfficialText(url, headers = {}) {
 async function getOfficialStableVersions() {
   const checks = await Promise.allSettled([
     fetchOfficialText("https://cran.r-project.org/bin/windows/base/VERSION").then(text => {
-      const match = text.match(/R-(\\d+(?:\\.\\d+){1,3})/i);
+      const match = text.match(/R-(\d+(?:\.\d+){1,3})/i);
       if (!match) throw new Error("CRAN no devolvió una versión reconocible.");
       return match[1];
     }),
     fetchOfficialText("https://docs.posit.co/ide/user/download.html").then(text => {
-      const match = text.match(/Installers\\s+for\\s+RStudio\\s+(\\d+(?:\\.\\d+){1,3})/i);
+      const match = text.match(/Installers\s+for\s+RStudio\s+(\d+(?:\.\d+){1,3})/i);
       if (!match) throw new Error("La página de Posit no devolvió una versión estable reconocible.");
       return match[1];
     }),
@@ -602,7 +602,7 @@ async function getOfficialStableVersions() {
       Accept: "application/vnd.github+json"
     }).then(text => {
       const release = JSON.parse(text);
-      const match = String(release.tag_name || "").match(/v?(\\d+(?:\\.\\d+){1,3})/);
+      const match = String(release.tag_name || "").match(/v?(\d+(?:\.\d+){1,3})/);
       if (!match || release.prerelease) throw new Error("La API de Quarto no devolvió una versión estable.");
       return match[1];
     }),
@@ -640,7 +640,7 @@ async function getInstalledRStudioVersion() {
   try {
     const result = await runPowerShell(script, 20000);
     const parsed = JSON.parse(result.stdout);
-    const match = String(parsed.version || "").match(/(\\d+(?:\\.\\d+){1,3})/);
+    const match = String(parsed.version || "").match(/(\d+(?:\.\d+){1,3})/);
     return { version: match?.[1] || null, path: parsed.path || null, note: match ? null : "No se pudo leer la versión del ejecutable." };
   } catch (error) {
     return { version: null, path: null, note: error.message };
@@ -650,7 +650,7 @@ async function getInstalledRStudioVersion() {
 async function getCliVersion(command, args, pattern) {
   try {
     const result = await runProcess(command, args, { timeoutMs: 15000 });
-    const output = [result.stdout, result.stderr].filter(Boolean).join("\\n");
+    const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
     const match = output.match(pattern);
     return { version: match?.[1] || null, output: output || null, path: command };
   } catch (error) {
@@ -660,10 +660,10 @@ async function getCliVersion(command, args, pattern) {
 
 async function getEnvironmentVersionReport() {
   const [r, rstudio, quarto, julia, official] = await Promise.all([
-    getCliVersion(rscriptCommand, ["--version"], /version\\s+(\\d+(?:\\.\\d+){1,3})/i),
+    getCliVersion(rscriptCommand, ["--version"], /version\s+(\d+(?:\.\d+){1,3})/i),
     getInstalledRStudioVersion(),
-    getCliVersion("quarto", ["--version"], /(?:Quarto\\s+)?(\\d+\\.\\d+\\.\\d+)/i),
-    getCliVersion("julia", ["--version"], /version\\s+(\\d+(?:\\.\\d+){1,3})/i),
+    getCliVersion("quarto", ["--version"], /(?:Quarto\s+)?(\d+\.\d+\.\d+)/i),
+    getCliVersion("julia", ["--version"], /version\s+(\d+(?:\.\d+){1,3})/i),
     getOfficialStableVersions()
   ]);
   const installed = { R: r, "RStudio Desktop": rstudio, Quarto: quarto, Julia: julia };
