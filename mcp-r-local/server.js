@@ -857,7 +857,8 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde GitHub u
   if (!allowed.includes(normalized)) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "validation", message: "Repositorio no autorizado.", allowed_repositories: allowed, next_action: "Usa el repositorio autorizado." }, null, 2) }] };
   }
-  const previewBackup = packageRoot + "-backup-" + new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+  const stampDigits = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+  const previewBackup = packageRoot + "-backup-" + stampDigits.slice(0, 8) + "-" + stampDigits.slice(8, 14);
   if (!confirm) {
     return { content: [{ type: "text", text: JSON.stringify({
       ok: false,
@@ -883,9 +884,12 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde GitHub u
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "backup_path_invalid", target_root: packageRoot, backup_path: candidateBackup }, null, 2) }] };
   }
   try {
-    await fs.access(candidateBackup).then(() => { throw new Error("El respaldo indicado ya existe; no se sobrescribirá."); }).catch(error => {
-      if (error.message.includes("ya existe")) throw error;
-    });
+    try {
+      await fs.access(candidateBackup);
+      throw new Error("El respaldo indicado ya existe; no se sobrescribirá.");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
     const bootstrap = path.join(packageRoot, "actualizar-desde-github.ps1");
     await fs.access(bootstrap);
     await fs.mkdir(runtimeRoot, { recursive: true });
