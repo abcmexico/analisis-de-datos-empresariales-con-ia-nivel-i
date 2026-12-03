@@ -65,12 +65,22 @@ function Write-State([string]$Stage, [bool]$Ok, [string]$Message) {
 
 function Get-TreeManifest([string]$Root) {
   $base = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
-  @(Get-ChildItem -LiteralPath $Root -File -Recurse -Force | ForEach-Object {
+  $items = @()
+  $items += @(Get-ChildItem -LiteralPath $Root -Directory -Recurse -Force | ForEach-Object {
     [pscustomobject]@{
+      type = 'directory'
+      relative_path = $_.FullName.Substring($base.Length)
+      length = [long]0
+    }
+  })
+  $items += @(Get-ChildItem -LiteralPath $Root -File -Recurse -Force | ForEach-Object {
+    [pscustomobject]@{
+      type = 'file'
       relative_path = $_.FullName.Substring($base.Length)
       length = [long]$_.Length
     }
-  } | Sort-Object relative_path)
+  })
+  @($items | Sort-Object type, relative_path)
 }
 
 try {
@@ -85,8 +95,8 @@ try {
   Copy-Item -LiteralPath $TargetRoot -Destination $backup -Recurse -Force
   if (-not (Test-Path -LiteralPath (Join-Path $backup 'server.js'))) { throw "El respaldo no se pudo verificar: $backup" }
   $backupManifest = @(Get-TreeManifest $backup)
-  $targetEntries = @($targetManifest | ForEach-Object { "{0}|{1}" -f $_.relative_path, $_.length })
-  $backupEntries = @($backupManifest | ForEach-Object { "{0}|{1}" -f $_.relative_path, $_.length })
+  $targetEntries = @($targetManifest | ForEach-Object { "{0}|{1}|{2}" -f $_.type, $_.relative_path, $_.length })
+  $backupEntries = @($backupManifest | ForEach-Object { "{0}|{1}|{2}" -f $_.type, $_.relative_path, $_.length })
   $manifestDiff = @(Compare-Object -ReferenceObject $targetEntries -DifferenceObject $backupEntries)
   if ($manifestDiff.Count -gt 0) { throw "El respaldo no coincide con la instalación (rutas o tamaños). No continúes; respaldo: $backup" }
   foreach ($criticalFile in @('server.js', 'package.json', 'package-lock.json', 'doctor.ps1', 'actualizar.ps1')) {
@@ -97,8 +107,9 @@ try {
     }
   }
   $backupVerified = $true
-  $backupFileCount = $backupManifest.Count
-  $backupTotalBytes = [long](($backupManifest | Measure-Object -Property length -Sum).Sum)
+  $backupFiles = @($backupManifest | Where-Object { $_.type -eq 'file' })
+  $backupFileCount = $backupFiles.Count
+  $backupTotalBytes = [long](($backupFiles | Measure-Object -Property length -Sum).Sum)
   Write-State 'backup_created' $true "Respaldo verificado: $backupFileCount archivos, $backupTotalBytes bytes."
   New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
   Start-Transcript -LiteralPath $logFile -Force | Out-Null
