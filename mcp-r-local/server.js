@@ -785,6 +785,52 @@ server.tool("analizar_rstudio", "Ejecuta R mediante la consola visible de RStudi
 });
 
 
+server.tool("mcp_r_local_update_status", "Consulta el estado y el registro de la última actualización de mcp-r-local sin modificar archivos.", {}, async () => {
+  try {
+    const statePath = path.join(runtimeRoot, "update-state.json");
+    let state;
+    try {
+      state = JSON.parse(await fs.readFile(statePath, "utf8"));
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "not_started", complete: false, message: "No hay una actualización registrada." }, null, 2) }] };
+      }
+      throw error;
+    }
+    let logTail = null;
+    let logError = null;
+    if (typeof state.log_file === "string") {
+      const logPath = path.resolve(state.log_file);
+      if (logPath !== runtimeRoot && !logPath.startsWith(runtimeRoot + path.sep)) {
+        logError = "La ruta de registro está fuera de runtime.";
+      } else {
+        try {
+          const contents = await fs.readFile(logPath, "utf8");
+          logTail = contents.split(/\r?\n/).slice(-60).join("\n");
+        } catch (error) {
+          logError = error.message;
+        }
+      }
+    }
+    const complete = state.ok === true && state.stage === "mcp_reload_required" && state.backup_verified === true;
+    const failed = state.ok === false || state.stage === "failed" || state.stage === "updater_launch_failed";
+    return { content: [{ type: "text", text: JSON.stringify({
+      ...state,
+      complete,
+      failed,
+      log_tail: logTail,
+      log_error: logError,
+      next_action: complete
+        ? "La actualización y el respaldo están verificados. Recarga el servidor mcp-r-local; reinicia RStudio solo si el estado indica que estaba abierto."
+        : failed
+          ? "No declares la actualización completada. Conserva el respaldo y el registro; revisa el error antes de reintentar."
+          : "La actualización sigue en curso o aún no llegó al estado final. Vuelve a consultar mcp_r_local_update_status; no repitas la actualización."
+    }, null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "status_check_failed", message: error.message }, null, 2) }] };
+  }
+});
+
 server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repositorio autorizado mediante un actualizador independiente. Requiere confirmación y ejecuta respaldo, copia, dependencias y diagnóstico.", {
   repository_url: z.string().url().default("https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git"),
   confirm: z.boolean().default(false).describe("Debe ser true después de confirmar la actualización y el respaldo.")
@@ -809,6 +855,17 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
     }, null, 2) }] };
   }
   try {
+    await fs.mkdir(runtimeRoot, { recursive: true });
+    await fs.writeFile(path.join(runtimeRoot, "update-state.json"), JSON.stringify({
+      ok: true,
+      stage: "launching",
+      repository: normalized,
+      target_root: packageRoot,
+      backup_root: null,
+      backup_verified: false,
+      log_file: null,
+      updated_at: new Date().toISOString()
+    }, null, 2), "utf8");
     const script = path.join(packageRoot, "actualizar.ps1");
     const args = [
       "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
@@ -844,7 +901,8 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
       target_root: packageRoot,
       updater_pid: child.pid || null,
       state_file: path.join(runtimeRoot, "update-state.json"),
-      message: "Actualizador independiente iniciado. Creará el respaldo, actualizará los archivos en sitio, instalará dependencias y ejecutará doctor.ps1. No repitas la llamada. Cuando el estado indique mcp_reload_required, recarga el servidor mcp-r-local desde Codex. Reinicia Codex completo solo si no puedes recargar el servidor por separado."
+      window_visibility: "PowerShell se inició con windowsHide=false; la ventana se solicita visible, pero verifica el estado y el registro si no aparece en pantalla.",
+      message: "Actualizador independiente iniciado; esto no significa que haya terminado. Consulta mcp_r_local_update_status hasta que complete=true o failed=true. No repitas la actualización. Si complete=true, recarga el servidor mcp-r-local; reinicia RStudio solo si el estado indica que estaba abierto."
     }, null, 2) }] };
   } catch (error) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "updater_launch", message: error.message, next_action: "Conserva la instalación actual y revisa la disponibilidad de PowerShell." }, null, 2) }] };
