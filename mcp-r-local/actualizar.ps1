@@ -94,8 +94,16 @@ try {
   & (Join-Path $TargetRoot 'doctor.ps1') -CheckOnly
   if ($LASTEXITCODE -ne 0) { throw 'El diagnóstico posterior a la actualización no fue correcto.' }
   Write-State 'check_passed' $true 'Actualización y diagnóstico correctos.'
-  Write-State 'restart_required' $true 'Reinicia Codex antes de probar; si usarás RStudio visible, reinícialo también.'
-  Write-Output ("Actualización completada. Respaldo: $backup. Reinicia Codex y, si usarás RStudio visible, reinicia RStudio antes de probar.")
+  $rstudioProcesses = @(Get-Process -Name rstudio,rsession -ErrorAction SilentlyContinue)
+  if ($rstudioProcesses.Count -gt 0) {
+    $reloadMessage = 'Actualización correcta. Recarga el servidor mcp-r-local desde Codex. RStudio está abierto; reinícialo antes de usar el puente actualizado.'
+  } else {
+    $reloadMessage = 'Actualización correcta. Recarga el servidor mcp-r-local desde Codex. RStudio está cerrado; no necesitas reiniciarlo.'
+  }
+  Write-State 'mcp_reload_required' $true $reloadMessage
+  Write-Output ("$reloadMessage Respaldo: $backup")
+  if ($rstudioProcesses.Count -gt 0) { Write-Output ("RStudio detectado en ejecución: " + (($rstudioProcesses | Select-Object -ExpandProperty Id) -join ', ')) }
+  else { Write-Output 'RStudio detectado cerrado; no se requiere reinicio.' }
 } catch {
   Write-State 'failed' $false $_.Exception.Message
   throw

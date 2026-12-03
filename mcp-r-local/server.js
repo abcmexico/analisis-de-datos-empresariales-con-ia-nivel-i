@@ -804,7 +804,7 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
       requires_confirmation: true,
       repository: normalized,
       target_root: packageRoot,
-      consequence: "Se iniciará un actualizador independiente. Creará y verificará el respaldo, actualizará el código, instalará dependencias y ejecutará doctor.ps1. Codex puede permanecer abierto, pero deberá reiniciarse al terminar.",
+      consequence: "Se iniciará un actualizador independiente. Creará y verificará el respaldo, actualizará el código, instalará dependencias y ejecutará doctor.ps1. Codex puede permanecer abierto. Al terminar, recarga el servidor mcp-r-local desde Codex; reinicia Codex completo solo si no existe una opción para recargar ese servidor.",
       next_action: "Vuelve a invocar mcp_r_local_update_from_github con confirm=true después de confirmar."
     }, null, 2) }] };
   }
@@ -844,7 +844,7 @@ server.tool("mcp_r_local_update_from_github", "Actualiza este MCP desde el repos
       target_root: packageRoot,
       updater_pid: child.pid || null,
       state_file: path.join(runtimeRoot, "update-state.json"),
-      message: "Actualizador independiente iniciado. Creará el respaldo, actualizará los archivos en sitio, instalará dependencias y ejecutará doctor.ps1. No repitas la llamada. Reinicia Codex cuando el estado indique restart_required."
+      message: "Actualizador independiente iniciado. Creará el respaldo, actualizará los archivos en sitio, instalará dependencias y ejecutará doctor.ps1. No repitas la llamada. Cuando el estado indique mcp_reload_required, recarga el servidor mcp-r-local desde Codex. Reinicia Codex completo solo si no puedes recargar el servidor por separado."
     }, null, 2) }] };
   } catch (error) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "updater_launch", message: error.message, next_action: "Conserva la instalación actual y revisa la disponibilidad de PowerShell." }, null, 2) }] };
@@ -871,7 +871,7 @@ server.tool("mcp_r_local_recover", "Recupera el MCP desde un respaldo creado por
       "-BackupRoot", candidate,
       "-ConfirmRecovery"
     ], { timeoutMs: 10 * 60 * 1000 });
-    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "recovered", stdout: result.stdout, stderr: result.stderr, next_action: "Reinicia Codex y ejecuta mcp_r_local_health_check." }, null, 2) }] };
+    return { content: [{ type: "text", text: JSON.stringify({ ok: true, stage: "recovered", stdout: result.stdout, stderr: result.stderr, next_action: "Recarga el servidor mcp-r-local desde Codex y ejecuta mcp_r_local_health_check; reinicia Codex completo solo si no hay una opción para recargar el servidor." }, null, 2) }] };
   } catch (error) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "recover", message: error.message, next_action: "No repitas la recuperación; revisa los respaldos manualmente." }, null, 2) }] };
   }
