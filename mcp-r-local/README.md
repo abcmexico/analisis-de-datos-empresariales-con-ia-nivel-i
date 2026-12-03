@@ -217,28 +217,62 @@ La guía completa está en [Validación de aceptación](docs/validacion-aceptaci
 
 ## Paquetes R y libertad de análisis
 
-El instalador prepara una biblioteca privada en R-library. Allí instala los paquetes base para datos, limpieza, hipótesis, regresiones, distribuciones, correlaciones, DOE, visualización, dashboards y reportes.
+El instalador prepara una biblioteca privada en R-library. La instalación base incluye paquetes para datos, limpieza, hipótesis, regresiones, distribuciones, correlaciones, DOE, visualización, dashboards, reportes y diagnósticos bayesianos.
 
 Si el agente necesita otro paquete, debe usar la herramienta instalar_paquetes_r. Esto no modifica la biblioteca global de R.
 
-### El paquete CRAN mcp
+### Capacidad oficial de CRAN: mcp
 
-El nombre puede causar confusión:
+El paquete [mcp en CRAN](https://cran.r-project.org/web/packages/mcp/index.html) añade regresión bayesiana con múltiples puntos de cambio. Puede modelar cambios en medias, varianzas y autocorrelación, además de ofrecer incertidumbre posterior, intervalos predictivos, pruebas de hipótesis, contrastes y comparación PSIS-LOO.
 
-- **mcp-r-local** es el servidor local que conecta Codex con R y RStudio.
-- [mcp en CRAN](https://cran.r-project.org/web/packages/mcp/index.html) es un paquete estadístico de R para regresión con múltiples puntos de cambio.
+El paquete mcp no es el servidor mcp-r-local. El servidor proporciona la orquestación, la ejecución visible en RStudio, el control de archivos originales y la validación; CRAN proporciona el método estadístico.
 
-El paquete CRAN mcp es opcional. Su ficha oficial indica que requiere R 4.1 o posterior y JAGS 4.0 o posterior, además de dependencias R específicas. No lo confundas con el servidor MCP ni lo instales manualmente en la biblioteca global.
+Para usarlo se necesita JAGS y la interfaz rjags. Por eso esta capacidad se comprueba por separado: la ausencia de JAGS no debe romper la instalación base del MCP.
 
-Si necesitas ese método, pide:
+### Contexto oficial de mcptools
+
+El paquete [mcptools en CRAN](https://cran.r-project.org/web/packages/mcptools/index.html) implementa servidores y clientes del Model Context Protocol escritos en R. Puede ejecutar herramientas dentro de sesiones R interactivas y conectar R con aplicaciones compatibles con MCP.
+
+Este MCP está implementado en Node.js porque necesita administrar RStudio Desktop, sesiones visibles, copias temporales, hashes y respaldos. mcptools es una capacidad de integración adicional, no un sustituto del servidor actual. Se puede instalar si se necesita crear o consumir servidores MCP desde R.
+
+### Preparar las capacidades CRAN avanzadas
+
+Después de instalar y conectar mcp-r-local con Codex:
+
+1. Comprueba el estado sin modificar nada:
 
 ~~~text
 Usa exclusivamente mcp-r-local.
-Comprueba si el paquete R mcp ya está disponible en la biblioteca privada del MCP.
-Si falta, instálalo con instalar_paquetes_r y dime si también se necesita JAGS.
+Ejecuta mcp_r_local_cran_health_check y dime si están disponibles mcp, rjags, JAGS y mcptools.
+No instales nada todavía.
 ~~~
 
-El agente debe informar si existe un requisito externo antes de continuar.
+2. Si el resultado indica que falta JAGS, instálalo desde la [fuente oficial de JAGS para Windows](https://sourceforge.net/projects/mcmc-jags/files/JAGS/4.x/Windows/). Reinicia la PowerShell o Codex si Windows no reconoce la nueva instalación.
+
+3. Pide al MCP que prepare el perfil estadístico:
+
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta mcp_r_local_install_cran_capabilities con profile=mcp.
+Primero informa los paquetes, la biblioteca privada y los requisitos. No instales nada hasta que confirme.
+~~~
+
+4. Después de revisar la respuesta, confirma:
+
+~~~text
+Confirmo la instalación del perfil CRAN mcp en la biblioteca privada del MCP.
+~~~
+
+5. Comprueba nuevamente:
+
+~~~text
+Usa exclusivamente mcp-r-local.
+Ejecuta mcp_r_local_cran_health_check y confirma que el perfil cran_mcp_change_points está listo.
+~~~
+
+Para instalar también la integración R de mcptools, usa profile=mcptools. Para ambos perfiles usa profile=all. La herramienta requiere confirmación y nunca modifica los datos originales ni la biblioteca global de R.
+
+La aceptación del perfil mcp debe incluir un modelo de puntos de cambio, su resumen, diagnóstico de convergencia, predicción o intervalo posterior, una gráfica y la verificación de integridad del archivo de entrada.
 
 ## Actualizar el MCP desde Codex
 
