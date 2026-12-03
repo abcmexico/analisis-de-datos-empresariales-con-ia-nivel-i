@@ -31,6 +31,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $TargetRoot 'server.js'))) { throw "
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $parent = Split-Path -Parent $TargetRoot
 $backup = "$TargetRoot-backup-$timestamp"
+if (Test-Path -LiteralPath $backup) { throw "El respaldo ya existe y no se sobrescribirá: $backup" }
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("mcp-r-local-update-" + [guid]::NewGuid().ToString('N'))
 $repoRoot = Join-Path $temp 'repo'
 $stateDir = Join-Path $TargetRoot 'runtime'
