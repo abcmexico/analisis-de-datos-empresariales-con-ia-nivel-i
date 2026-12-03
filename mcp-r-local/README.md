@@ -337,7 +337,7 @@ Espera a que PowerShell termine. En la misma ventana, comprueba el estado y las 
 ~~~powershell
 $estado = Get-Content -LiteralPath (Join-Path $instalacion 'runtime\update-state.json') -Raw | ConvertFrom-Json
 $estado | Format-List stage, ok, backup_root, backup_verified, backup_file_count, backup_total_bytes, rstudio_was_running, rstudio_pids, log_file, powershell_pid
-if ($estado.stage -ne 'mcp_reload_required' -or -not $estado.ok -or -not $estado.backup_verified) {
+if ($estado.stage -ne 'mcp_reload_required' -or -not $estado.ok -or -not $estado.backup_verified -or $estado.backup_file_count -le 0) {
   throw 'La actualización no quedó verificada. Conserva el respaldo y el registro; no la repitas.'
 }
 if (-not (Test-Path -LiteralPath $estado.backup_root -PathType Container)) {
