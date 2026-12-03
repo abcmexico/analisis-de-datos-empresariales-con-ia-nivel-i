@@ -790,7 +790,8 @@ server.tool("mcp_r_local_update_status", "Consulta el estado y el registro de la
     const statePath = path.join(runtimeRoot, "update-state.json");
     let state;
     try {
-      state = JSON.parse((await fs.readFile(statePath, "utf8")).replace(/^\\uFEFF/, ""));
+      const stateText = await fs.readFile(statePath, "utf8");
+      state = JSON.parse(stateText.charCodeAt(0) === 0xfeff ? stateText.slice(1) : stateText);
     } catch (error) {
       if (error.code === "ENOENT") {
         return { content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "not_started", complete: false, message: "No hay una actualización registrada." }, null, 2) }] };
