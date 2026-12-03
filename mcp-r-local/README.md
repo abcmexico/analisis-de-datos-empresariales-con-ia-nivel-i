@@ -161,6 +161,19 @@ Ejecuta mcp_r_local_health_check y dime si la instalación está lista.
 
 Continúa solo si el diagnóstico es correcto y Codex reconoce el servidor.
 
+### Comprobar versiones de R, RStudio, Quarto y Julia
+
+En una conversación nueva, pide:
+
+~~~text
+Usa exclusivamente el servidor MCP mcp-r-local.
+Ejecuta r_environment_health_check.
+Muestra las versiones instaladas y las versiones estables oficiales de R, RStudio Desktop, Quarto y Julia; indica si hay actualizaciones disponibles.
+No instales ni actualices programas.
+~~~
+
+La herramienta detecta las versiones instaladas, consulta las fuentes oficiales por Internet y compara las versiones. Solo informa; no instala ni actualiza nada. Si una fuente oficial no responde, mostrará el error para ese producto y marcará el diagnóstico como incompleto.
+
 ## Primera prueba con RStudio visible
 
 Esta prueba confirma que Codex puede usar RStudio mediante el MCP.

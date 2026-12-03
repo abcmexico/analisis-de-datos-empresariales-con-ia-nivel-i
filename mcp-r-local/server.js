@@ -396,7 +396,7 @@ async function runAnalysis(code, inputFiles) {
     "options(warn=1)",
     "input_dir <- Sys.getenv('MCP_ANALYSIS_INPUT_DIR')",
     "output_dir <- Sys.getenv('MCP_ANALYSIS_OUTPUT_DIR')",
-    "input_files <- strsplit(Sys.getenv('MCP_ANALYSIS_INPUT_FILES'), '\\n', fixed=TRUE)[[1]]",
+    "input_files <- strsplit(Sys.getenv('MCP_ANALYSIS_INPUT_FILES'), '\n', fixed=TRUE)[[1]]",
     "if (file.exists(file.path(input_dir, 'data.csv'))) data <- read.csv(file.path(input_dir, 'data.csv'), check.names=FALSE)",
     code
   ].join("\n");
@@ -545,13 +545,155 @@ async function getCranCapabilitiesHealth() {
 
 async function runRCheck(inputDir) {
   const file = path.join(resolveInputDirectory(inputDir), "data.csv");
-  const script = "args <- commandArgs(trailingOnly=TRUE); x <- read.csv(args[1], check.names=FALSE); v <- suppressWarnings(as.numeric(x[[1]])); v <- v[!is.na(v)]; cat(paste0('R_VERSION=', as.character(getRversion()), '\\nROWS=', nrow(x), '\\nSUM=', sum(v), '\\nMEDIAN=', median(v), '\\n'))";
+  const script = "args <- commandArgs(trailingOnly=TRUE); x <- read.csv(args[1], check.names=FALSE); v <- suppressWarnings(as.numeric(x[[1]])); v <- v[!is.na(v)]; cat(paste0('R_VERSION=', as.character(getRversion()), '\nROWS=', nrow(x), '\nSUM=', sum(v), '\nMEDIAN=', median(v), '\n'))";
   const result = await runProcess(rscriptCommand, ["--vanilla", "-e", script, file], {
     env: { R_LIBS_USER: rLibrary }
   });
   return result.stdout;
 }
 
+
+
+function parseVersion(value) {
+  const match = String(value || "").match(/(\d+(?:\.\d+){1,3})/);
+  if (!match) return null;
+  return match[1].split(".").map(part => Number(part));
+}
+
+function compareVersions(left, right) {
+  const a = parseVersion(left), b = parseVersion(right);
+  if (!a || !b) return null;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    const av = a[i] || 0, bv = b[i] || 0;
+    if (av !== bv) return av < bv ? -1 : 1;
+  }
+  return 0;
+}
+
+async function fetchOfficialText(url, headers = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "mcp-r-local/0.6.0", ...headers },
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getOfficialStableVersions() {
+  const checks = await Promise.allSettled([
+    fetchOfficialText("https://cran.r-project.org/bin/windows/base/VERSION").then(text => {
+      const match = text.match(/R-(\d+(?:\.\d+){1,3})/i);
+      if (!match) throw new Error("CRAN no devolvió una versión reconocible.");
+      return match[1];
+    }),
+    fetchOfficialText("https://docs.posit.co/ide/user/download.html").then(text => {
+      const match = text.match(/Installers\s+for\s+RStudio\s+(\d+(?:\.\d+){1,3})/i);
+      if (!match) throw new Error("La página de Posit no devolvió una versión estable reconocible.");
+      return match[1];
+    }),
+    fetchOfficialText("https://api.github.com/repos/quarto-dev/quarto-cli/releases/latest", {
+      Accept: "application/vnd.github+json"
+    }).then(text => {
+      const release = JSON.parse(text);
+      const match = String(release.tag_name || "").match(/v?(\d+(?:\.\d+){1,3})/);
+      if (!match || release.prerelease) throw new Error("La API de Quarto no devolvió una versión estable.");
+      return match[1];
+    }),
+    fetchOfficialText("https://julialang-s3.julialang.org/bin/versions.json").then(text => {
+      const versions = JSON.parse(text);
+      const stable = Object.entries(versions)
+        .filter(([version, info]) => info?.stable === true && parseVersion(version))
+        .map(([version]) => version)
+        .sort((a, b) => compareVersions(a, b));
+      if (!stable.length) throw new Error("Julia no devolvió versiones estables.");
+      return stable.at(-1);
+    })
+  ]);
+  return [
+    { product: "R", url: "https://cran.r-project.org/bin/windows/base/VERSION", result: checks[0] },
+    { product: "RStudio Desktop", url: "https://docs.posit.co/ide/user/download.html", result: checks[1] },
+    { product: "Quarto", url: "https://github.com/quarto-dev/quarto-cli/releases/latest", result: checks[2] },
+    { product: "Julia", url: "https://julialang.org/downloads/", result: checks[3] }
+  ];
+}
+
+async function getInstalledRStudioVersion() {
+  if (process.platform !== "win32") return { version: null, path: null, note: "La detección de RStudio Desktop se implementó para Windows." };
+  const script = [
+    "$ErrorActionPreference='SilentlyContinue'",
+    "$candidates=@()",
+    "if($env:ProgramFiles){$candidates+=Join-Path $env:ProgramFiles 'RStudio\\bin\\rstudio.exe';$candidates+=Join-Path $env:ProgramFiles 'RStudio\\rstudio.exe'}",
+    "if($env:LOCALAPPDATA){$candidates+=Join-Path $env:LOCALAPPDATA 'Programs\\RStudio\\bin\\rstudio.exe'}",
+    "$keys=@('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*')",
+    "$apps=foreach($key in $keys){Get-ItemProperty $key | Where-Object {$_.DisplayName -match '^RStudio'}}",
+    "foreach($app in $apps){if($app.InstallLocation){$candidates+=Join-Path $app.InstallLocation 'bin\\rstudio.exe';$candidates+=Join-Path $app.InstallLocation 'rstudio.exe'}}",
+    "$exe=$candidates | Where-Object {$_ -and (Test-Path -LiteralPath $_ -PathType Leaf)} | Select-Object -First 1",
+    "if($exe){$item=Get-Item -LiteralPath $exe;[pscustomobject]@{version=$item.VersionInfo.ProductVersion;path=$item.FullName}|ConvertTo-Json -Compress}else{[pscustomobject]@{version=$null;path=$null}|ConvertTo-Json -Compress}"
+  ].join("; ");
+  try {
+    const result = await runPowerShell(script, 20000);
+    const parsed = JSON.parse(result.stdout);
+    const match = String(parsed.version || "").match(/(\d+(?:\.\d+){1,3})/);
+    return { version: match?.[1] || null, path: parsed.path || null, note: match ? null : "No se pudo leer la versión del ejecutable." };
+  } catch (error) {
+    return { version: null, path: null, note: error.message };
+  }
+}
+
+async function getCliVersion(command, args, pattern) {
+  try {
+    const result = await runProcess(command, args, { timeoutMs: 15000 });
+    const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
+    const match = output.match(pattern);
+    return { version: match?.[1] || null, output: output || null, path: command };
+  } catch (error) {
+    return { version: null, output: null, path: command, note: error.message };
+  }
+}
+
+async function getEnvironmentVersionReport() {
+  const [r, rstudio, quarto, julia, official] = await Promise.all([
+    getCliVersion(rscriptCommand, ["--version"], /version\s+(\d+(?:\.\d+){1,3})/i),
+    getInstalledRStudioVersion(),
+    getCliVersion("quarto", ["--version"], /(?:Quarto\s+)?(\d+\.\d+\.\d+)/i),
+    getCliVersion("julia", ["--version"], /version\s+(\d+(?:\.\d+){1,3})/i),
+    getOfficialStableVersions()
+  ]);
+  const installed = { R: r, "RStudio Desktop": rstudio, Quarto: quarto, Julia: julia };
+  const rows = official.map(item => {
+    const current = installed[item.product];
+    const latest = item.result.status === "fulfilled" ? item.result.value : null;
+    const comparison = current.version && latest ? compareVersions(current.version, latest) : null;
+    return {
+      product: item.product,
+      installed_version: current.version || null,
+      installed_path: current.path || null,
+      stable_official_version: latest,
+      update_available: comparison === null ? null : comparison < 0,
+      official_source: item.url,
+      check_error: item.result.status === "rejected" ? item.result.reason?.message || String(item.result.reason) : current.note || null,
+      installed_note: current.note || current.output || null
+    };
+  });
+  return {
+    ok: true,
+    stage: "environment_health_check",
+    server_name: "mcp-r-local",
+    checked_at: new Date().toISOString(),
+    complete: rows.every(row => row.stable_official_version !== null),
+    products: rows,
+    next_action: rows.every(row => row.stable_official_version !== null)
+      ? "Las versiones oficiales estables se consultaron. Este diagnóstico no instala ni actualiza programas."
+      : "No fue posible consultar todas las fuentes oficiales. Revisa check_error y vuelve a intentarlo más tarde."
+  };
+}
 
 server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y conexión con RStudio. No modifica datos ni inicia procesos.", {}, async () => {
   try {
@@ -588,6 +730,15 @@ server.tool("mcp_r_local_health_check", "Diagnóstico de instalación, runtime y
     }, null, 2) }] };
   } catch (error) {
     return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "health_check", message: error.message, next_action: "Revisa doctor.ps1 -CheckOnly." }, null, 2) }] };
+  }
+});
+
+
+server.tool("r_environment_health_check", "Muestra las versiones instaladas y estables oficiales de R, RStudio Desktop, Quarto y Julia, e indica si hay actualizaciones disponibles. Solo consulta; no instala ni actualiza programas.", {}, async () => {
+  try {
+    return { content: [{ type: "text", text: JSON.stringify(await getEnvironmentVersionReport(), null, 2) }] };
+  } catch (error) {
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ ok: false, stage: "environment_health_check", server_name: "mcp-r-local", message: error.message, next_action: "Revisa conexión a Internet y vuelve a ejecutar r_environment_health_check." }, null, 2) }] };
   }
 });
 
