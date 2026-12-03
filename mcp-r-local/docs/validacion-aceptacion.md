@@ -89,12 +89,18 @@ Para mcptools, la aceptación mínima es instalar el perfil con confirmación y 
 
 ## Actualización y recuperación
 
-1. Pide mcp_r_local_update_from_github sin confirmación. Debe explicar la actualización y no modificar nada.
-2. Confirma la actualización.
-3. Comprueba el respaldo, la etapa informada y la conservación de entrada, salidas, R-library y runtime.
-4. Comprueba que el diagnóstico posterior sea correcto y que indique reiniciar Codex.
-5. Reinicia Codex y repite mcp_r_local_health_check y mcp_r_local_cran_health_check.
-6. Usa mcp_r_local_recover únicamente con confirmación explícita.
+1. Con Codex abierto, ejecuta desde PowerShell el actualizador de GitHub siguiendo el README.
+2. Confirma que el script informe la ruta correcta de instalación y el respaldo fechado.
+3. No escribas ACTUALIZAR todavía. Comprueba que el script no haya modificado archivos.
+4. Vuelve a ejecutarlo y confirma escribiendo ACTUALIZAR.
+5. Comprueba que cree y verifique el respaldo, actualice archivos y conserve entrada, salidas, R-library y runtime.
+6. Comprueba que npm install y doctor.ps1 -CheckOnly terminen correctamente.
+7. Reinicia Codex solo después del mensaje de actualización exitosa. Ejecuta mcp_r_local_health_check y mcp_r_local_cran_health_check en una conversación nueva.
+8. Comprueba que la lista de herramientas cargada incluya mcp_r_local_update_from_github.
+9. Repite la actualización desde el MCP como ruta opcional; debe llamar al mismo actualizar.ps1.
+10. Usa mcp_r_local_recover únicamente con confirmación explícita.
+
+Si la herramienta MCP de actualización no existe, la prueba debe demostrar que el procedimiento de PowerShell permite actualizar la instalación antigua sin depender de ella.
 
 ## Evidencia mínima
 
