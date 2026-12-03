@@ -86,6 +86,17 @@ function Write-State([string]$Stage, [bool]$Ok, [string]$Message) {
   [IO.File]::WriteAllText($stateFile, $json, [System.Text.UTF8Encoding]::new($false))
 }
 
+function Get-NormalizedTextHash([string]$FilePath) {
+  $text = [IO.File]::ReadAllText($FilePath).Replace("`r`n", "`n")
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    return (($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }) -join '')
+  } finally {
+    $sha.Dispose()
+  }
+}
+
 function Get-TreeManifest([string]$Root) {
   $base = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
   $items = @()
@@ -116,8 +127,8 @@ try {
   if (-not (Test-Path -LiteralPath $sourceUpdater -PathType Leaf)) {
     throw 'El repositorio descargado no contiene actualizar.ps1.'
   }
-  $sourceUpdaterHash = (Get-FileHash -LiteralPath $sourceUpdater -Algorithm SHA256).Hash
-  $runnerHash = (Get-FileHash -LiteralPath $updaterPath -Algorithm SHA256).Hash
+  $sourceUpdaterHash = Get-NormalizedTextHash $sourceUpdater
+  $runnerHash = Get-NormalizedTextHash $updaterPath
   if ($runnerHash -ne $sourceUpdaterHash) {
     throw "El actualizador ejecutado no coincide con el commit $sourceCommit. Descarga una copia nueva del repositorio; la instalación no se modificó."
   }
