@@ -4,6 +4,8 @@ const root = new URL("..", import.meta.url);
 const server = fs.readFileSync(new URL("server.js", root), "utf8");
 const required = [
   "mcp_r_local_health_check",
+  "r_environment_health_check",
+  "getEnvironmentVersionReport",
   "mcp_r_local_capabilities",
   "mcp_r_local_cran_health_check",
   "mcp_r_local_install_cran_capabilities",
