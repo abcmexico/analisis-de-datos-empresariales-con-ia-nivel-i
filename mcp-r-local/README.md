@@ -382,8 +382,9 @@ Usa exclusivamente el servidor MCP mcp-r-local, instalado en ChatGPT\\MCP\\mcp-r
 Primero comprueba si mcp_r_local_update_from_github está disponible en esta sesión.
 Si está disponible, informa la instalación y el respaldo que crearás, espera mi confirmación y después ejecútalo con:
 https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
+Después consulta mcp_r_local_update_status hasta que devuelva complete=true o failed=true. La respuesta “started” no demuestra que terminó.
 
-Si no está disponible, no reinicies Codex ni afirmes que actualizaste algo. Indica que no se creó respaldo ni se modificaron archivos y muéstrame el procedimiento de actualización por PowerShell. Antes de ejecutar PowerShell, informa la instalación y el respaldo que creará y solicita una confirmación específica para ese método.
+Si no está disponible, no reinicies Codex ni afirmes que actualizaste algo. Indica que no se creó respaldo ni se modificaron archivos y muestra el procedimiento oficial por PowerShell. Antes de ejecutar PowerShell, informa la instalación y el respaldo que creará y solicita una confirmación específica para ese método. Ejecuta actualizar.ps1; no sustituyas el flujo por comandos manuales de copia o npm. Si PowerShell se inicia desde una consola abierta por mí, el progreso debe verse en esa consola. Si se ejecuta mediante una herramienta de shell que no muestra una ventana, dilo con claridad y valida runtime/update-state.json, el respaldo y el registro antes de declarar éxito.
 ~~~
 
 ## Recuperar una versión anterior
