@@ -5,16 +5,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $ConfirmUpdate) {
-  Write-Host 'Actualizador de MCP R Local desde GitHub' -ForegroundColor Cyan
-  Write-Host "Repositorio: $RepositoryUrl" -ForegroundColor DarkGray
-  Write-Host "Instalación que se actualizará: $TargetRoot" -ForegroundColor Yellow
-  $plannedBackup = "$TargetRoot-backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-  Write-Host "Respaldo que se creará: $plannedBackup" -ForegroundColor Yellow
-  Write-Host 'Se conservarán entrada, salidas, R-library y runtime.' -ForegroundColor DarkGray
-  $answer = Read-Host "Escribe ACTUALIZAR para continuar"
-  if ($answer -cne 'ACTUALIZAR') { throw 'Actualización cancelada. No se modificó la instalación.' }
-}
 
 $allowed = @(
   'https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git',
@@ -31,10 +21,27 @@ if (-not (Test-Path -LiteralPath (Join-Path $TargetRoot 'server.js'))) { throw "
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $parent = Split-Path -Parent $TargetRoot
 $backup = "$TargetRoot-backup-$timestamp"
+if (Test-Path -LiteralPath $backup) { throw "El respaldo ya existe y no se sobrescribirá: $backup" }
+if (-not $ConfirmUpdate) {
+  Write-Host 'Actualizador de MCP R Local desde GitHub' -ForegroundColor Cyan
+  Write-Host "Repositorio: $normalized" -ForegroundColor DarkGray
+  Write-Host "Instalación que se actualizará: $TargetRoot" -ForegroundColor Yellow
+  Write-Host "Respaldo que se creará: $backup" -ForegroundColor Yellow
+  Write-Host 'Se conservarán entrada, salidas, R-library y runtime.' -ForegroundColor DarkGray
+  $answer = Read-Host "Escribe ACTUALIZAR para continuar"
+  if ($answer -cne 'ACTUALIZAR') { throw 'Actualización cancelada. No se modificó la instalación.' }
+}
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("mcp-r-local-update-" + [guid]::NewGuid().ToString('N'))
 $repoRoot = Join-Path $temp 'repo'
 $stateDir = Join-Path $TargetRoot 'runtime'
 $stateFile = Join-Path $stateDir 'update-state.json'
+$logFile = Join-Path $stateDir ("update-$(Get-Date -Format 'yyyyMMdd-HHmmss').log")
+$backupVerified = $false
+$backupFileCount = 0
+$backupTotalBytes = [long]0
+$rstudioWasRunning = $false
+$rstudioProcessIds = @()
+$transcriptStarted = $false
 
 function Write-State([string]$Stage, [bool]$Ok, [string]$Message) {
   New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
@@ -45,8 +52,35 @@ function Write-State([string]$Stage, [bool]$Ok, [string]$Message) {
     repository = $normalized
     target_root = $TargetRoot
     backup_root = $backup
+    backup_verified = $backupVerified
+    backup_file_count = $backupFileCount
+    backup_total_bytes = $backupTotalBytes
+    rstudio_was_running = $rstudioWasRunning
+    rstudio_pids = @($rstudioProcessIds)
+    log_file = $logFile
+    powershell_pid = $PID
     updated_at = (Get-Date).ToString('o')
   } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $stateFile -Encoding utf8
+}
+
+function Get-TreeManifest([string]$Root) {
+  $base = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
+  $items = @()
+  $items += @(Get-ChildItem -LiteralPath $Root -Directory -Recurse -Force | ForEach-Object {
+    [pscustomobject]@{
+      type = 'directory'
+      relative_path = $_.FullName.Substring($base.Length)
+      length = [long]0
+    }
+  })
+  $items += @(Get-ChildItem -LiteralPath $Root -File -Recurse -Force | ForEach-Object {
+    [pscustomobject]@{
+      type = 'file'
+      relative_path = $_.FullName.Substring($base.Length)
+      length = [long]$_.Length
+    }
+  })
+  @($items | Sort-Object type, relative_path)
 }
 
 try {
@@ -57,9 +91,31 @@ try {
   $source = Join-Path $repoRoot 'mcp-r-local'
   if (-not (Test-Path -LiteralPath (Join-Path $source 'server.js'))) { throw "No se encontró mcp-r-local en el repositorio." }
   Write-State 'source_downloaded' $true 'Revisión descargada.'
+  $targetManifest = @(Get-TreeManifest $TargetRoot)
   Copy-Item -LiteralPath $TargetRoot -Destination $backup -Recurse -Force
   if (-not (Test-Path -LiteralPath (Join-Path $backup 'server.js'))) { throw "El respaldo no se pudo verificar: $backup" }
-  Write-State 'backup_created' $true "Respaldo creado en $backup."
+  $backupManifest = @(Get-TreeManifest $backup)
+  $targetEntries = @($targetManifest | ForEach-Object { "{0}|{1}|{2}" -f $_.type, $_.relative_path, $_.length })
+  $backupEntries = @($backupManifest | ForEach-Object { "{0}|{1}|{2}" -f $_.type, $_.relative_path, $_.length })
+  $manifestDiff = @(Compare-Object -ReferenceObject $targetEntries -DifferenceObject $backupEntries)
+  if ($manifestDiff.Count -gt 0) { throw "El respaldo no coincide con la instalación (rutas o tamaños). No continúes; respaldo: $backup" }
+  foreach ($criticalFile in @('server.js', 'package.json', 'package-lock.json', 'doctor.ps1', 'actualizar.ps1')) {
+    $sourceFile = Join-Path $TargetRoot $criticalFile
+    $backupFile = Join-Path $backup $criticalFile
+    if ((Test-Path -LiteralPath $sourceFile) -and ((Get-FileHash -LiteralPath $sourceFile -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash)) {
+      throw "La verificación SHA-256 del respaldo falló para $criticalFile. Respaldo: $backup"
+    }
+  }
+  $backupVerified = $true
+  $backupFiles = @($backupManifest | Where-Object { $_.type -eq 'file' })
+  $backupFileCount = $backupFiles.Count
+  $backupTotalBytes = [long](($backupFiles | Measure-Object -Property length -Sum).Sum)
+  Write-State 'backup_created' $true "Respaldo verificado: $backupFileCount archivos, $backupTotalBytes bytes."
+  New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+  Start-Transcript -LiteralPath $logFile -Force | Out-Null
+  $transcriptStarted = $true
+  Write-Host "Registro de actualización: $logFile" -ForegroundColor Cyan
+  Write-Host "Respaldo verificado: $backup ($backupFileCount archivos; $backupTotalBytes bytes)" -ForegroundColor Green
   $excluded = @('entrada', 'salidas', 'R-library', 'runtime', 'node_modules', '.git', 'codex-mcp-r-local.toml')
   Get-ChildItem -LiteralPath $source -Force | Where-Object { $excluded -notcontains $_.Name } | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $TargetRoot -Recurse -Force
@@ -91,10 +147,14 @@ try {
     $env:NODE_OPTIONS = $previousNodeOptions
   }
   if ($npmExitCode -ne 0) { throw "npm install terminó con código $npmExitCode" }
+  & node --check (Join-Path $TargetRoot 'server.js')
+  if ($LASTEXITCODE -ne 0) { throw 'node --check server.js terminó con error.' }
   & (Join-Path $TargetRoot 'doctor.ps1') -CheckOnly
   if ($LASTEXITCODE -ne 0) { throw 'El diagnóstico posterior a la actualización no fue correcto.' }
   Write-State 'check_passed' $true 'Actualización y diagnóstico correctos.'
   $rstudioProcesses = @(Get-Process -Name rstudio,rsession -ErrorAction SilentlyContinue)
+  $rstudioWasRunning = ($rstudioProcesses.Count -gt 0)
+  $rstudioProcessIds = @($rstudioProcesses | Select-Object -ExpandProperty Id)
   if ($rstudioProcesses.Count -gt 0) {
     $reloadMessage = 'Actualización correcta. Recarga el servidor mcp-r-local desde Codex. RStudio está abierto; reinícialo antes de usar el puente actualizado.'
   } else {
@@ -108,5 +168,6 @@ try {
   Write-State 'failed' $false $_.Exception.Message
   throw
 } finally {
+  if ($transcriptStarted) { Stop-Transcript | Out-Null }
   if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }

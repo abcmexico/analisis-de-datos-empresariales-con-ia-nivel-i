@@ -324,13 +324,32 @@ Ejecuta:
 & $actualizador -RepositoryUrl 'https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git' -TargetRoot $instalacion
 ~~~
 
-El actualizador mostrará el repositorio, la carpeta de instalación y la ruta fechada del respaldo. Para continuar, escribe ACTUALIZAR cuando PowerShell lo solicite. Si no confirmas, no cambia la instalación.
+Ejecuta el comando en la ventana de PowerShell que abriste. El actualizador mostrará el repositorio, la instalación y la ruta del respaldo. Comprueba esas rutas y escribe ACTUALIZAR cuando lo solicite. Si cancelas, no actualizará los archivos.
 
-El proceso descarga la revisión publicada, crea y verifica el respaldo, actualiza los archivos, conserva entrada, salidas, R-library y runtime, ejecuta npm install y corre doctor.ps1 -CheckOnly. No cierres Codex para iniciar el proceso.
+Usa siempre este actualizar.ps1 oficial; no sustituyas el proceso por una secuencia improvisada de Copy-Item, npm install u otros comandos. El script descarga la revisión publicada, comprueba el respaldo, conserva entrada, salidas, R-library y runtime, instala dependencias, ejecuta node --check y doctor.ps1 -CheckOnly, y guarda un registro en runtime.
+
+Si la actualización se inicia desde el MCP, Codex solicita una ventana de PowerShell visible. Si no la ves, no asumas que terminó o falló: comprueba el estado y el registro como se indica en el paso 4.
 
 ### 4. Comprueba el resultado y carga la versión nueva
 
-Espera a que PowerShell indique que la actualización terminó correctamente y muestre la ruta del respaldo. Si informa un error, conserva la ventana y el respaldo; no ejecutes el actualizador repetidamente.
+Espera a que PowerShell termine. En la misma ventana, comprueba el estado y las pruebas con este bloque:
+
+~~~powershell
+$estado = Get-Content -LiteralPath (Join-Path $instalacion 'runtime\update-state.json') -Raw | ConvertFrom-Json
+$estado | Format-List stage, ok, backup_root, backup_verified, backup_file_count, backup_total_bytes, rstudio_was_running, rstudio_pids, log_file, powershell_pid
+if ($estado.stage -ne 'mcp_reload_required' -or -not $estado.ok -or -not $estado.backup_verified -or $estado.backup_file_count -le 0) {
+  throw 'La actualización no quedó verificada. Conserva el respaldo y el registro; no la repitas.'
+}
+if (-not (Test-Path -LiteralPath $estado.backup_root -PathType Container)) {
+  throw 'No se encuentra el respaldo informado.'
+}
+if (-not (Test-Path -LiteralPath $estado.log_file -PathType Leaf)) {
+  throw 'No se encuentra el registro de la actualización.'
+}
+Write-Host 'Actualización, respaldo y registro verificados.' -ForegroundColor Green
+~~~
+
+El mensaje de éxito solo es válido si se cumplen todas esas comprobaciones. Si algo falla, conserva PowerShell, el respaldo y `log_file`; no repitas la actualización hasta revisar el error.
 
 Después de una actualización correcta:
 
@@ -350,8 +369,8 @@ Conserva el respaldo hasta comprobar que el MCP funciona.
 
 Antes de pedir confirmación, el agente debe comprobar si la herramienta `mcp_r_local_update_from_github` aparece en la lista de herramientas de esta sesión.
 
-- **Si está disponible:** informa la ruta de instalación y del respaldo; espera la confirmación; después invoca la herramienta.
-- **Si no está disponible:** no pidas confirmación para una herramienta que no puedes ejecutar, no afirmes que el MCP se actualizará y no recomiendes reiniciar Codex para hacer aparecer esa herramienta. Explica que no hubo cambios y ofrece el procedimiento de PowerShell anterior.
+- **Si está disponible:** informa la instalación y el respaldo; espera la confirmación; después invoca la herramienta. La respuesta inicial solo significa “iniciada”. Si está disponible `mcp_r_local_update_status`, consúltala hasta que devuelva `complete: true` o `failed: true`; si no, verifica el estado y el registro desde PowerShell. No declares éxito basándote solo en “started”.
+- **Si no está disponible:** no pidas confirmación para esa herramienta, no afirmes que actualizaste y no recomiendes reiniciar Codex para hacerla aparecer. Informa que no se creó respaldo ni se modificaron archivos y ofrece el procedimiento oficial anterior. Para ejecutarlo, informa destino y respaldo y solicita confirmación específica. Usa `actualizar.ps1`; no improvises comandos de copia.
 - La confirmación para el actualizador MCP no autoriza por sí misma ejecutar PowerShell. Si se cambia de método, informa la acción y el respaldo de PowerShell y solicita confirmación para ese método antes de iniciarlo.
 - Después de actualizar correctamente desde PowerShell, recarga únicamente el servidor MCP `mcp-r-local` si Codex ofrece esa opción. Reinicia Codex completo solo si no puedes recargar el servidor por separado. Reinicia RStudio únicamente si el actualizador informó que estaba abierto; si lo detectó cerrado, no hace falta reiniciarlo.
 
@@ -363,8 +382,9 @@ Usa exclusivamente el servidor MCP mcp-r-local, instalado en ChatGPT\\MCP\\mcp-r
 Primero comprueba si mcp_r_local_update_from_github está disponible en esta sesión.
 Si está disponible, informa la instalación y el respaldo que crearás, espera mi confirmación y después ejecútalo con:
 https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
+Después consulta mcp_r_local_update_status hasta que devuelva complete=true o failed=true. Si esa herramienta no está disponible en la versión instalada, comprueba el estado y el registro desde PowerShell. La respuesta “started” no demuestra que terminó.
 
-Si no está disponible, no reinicies Codex ni afirmes que actualizaste algo. Indica que no se creó respaldo ni se modificaron archivos y muéstrame el procedimiento de actualización por PowerShell. Antes de ejecutar PowerShell, informa la instalación y el respaldo que creará y solicita una confirmación específica para ese método.
+Si no está disponible, no reinicies Codex ni afirmes que actualizaste algo. Indica que no se creó respaldo ni se modificaron archivos y muestra el procedimiento oficial por PowerShell. Antes de ejecutar PowerShell, informa la instalación y el respaldo que creará y solicita una confirmación específica para ese método. Ejecuta actualizar.ps1; no sustituyas el flujo por comandos manuales de copia o npm. Si PowerShell se inicia desde una consola abierta por mí, el progreso debe verse en esa consola. Si se ejecuta mediante una herramienta de shell que no muestra una ventana, dilo con claridad y valida runtime/update-state.json, el respaldo y el registro antes de declarar éxito.
 ~~~
 
 ## Recuperar una versión anterior
