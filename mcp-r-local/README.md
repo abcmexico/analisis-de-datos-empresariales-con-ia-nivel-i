@@ -336,7 +336,7 @@ Espera a que PowerShell termine. En la misma ventana, comprueba el estado y las 
 
 ~~~powershell
 $estado = Get-Content -LiteralPath (Join-Path $instalacion 'runtime\update-state.json') -Raw | ConvertFrom-Json
-$estado | Format-List stage, ok, backup_root, backup_verified, backup_file_count, backup_total_bytes, log_file, powershell_pid
+$estado | Format-List stage, ok, backup_root, backup_verified, backup_file_count, backup_total_bytes, rstudio_was_running, rstudio_pids, log_file, powershell_pid
 if ($estado.stage -ne 'mcp_reload_required' -or -not $estado.ok -or -not $estado.backup_verified) {
   throw 'La actualización no quedó verificada. Conserva el respaldo y el registro; no la repitas.'
 }
@@ -369,7 +369,7 @@ Conserva el respaldo hasta comprobar que el MCP funciona.
 
 Antes de pedir confirmación, el agente debe comprobar si la herramienta `mcp_r_local_update_from_github` aparece en la lista de herramientas de esta sesión.
 
-- **Si está disponible:** informa la instalación y el respaldo; espera la confirmación; después invoca la herramienta. La respuesta inicial solo significa “iniciada”. Consulta `mcp_r_local_update_status` hasta que devuelva `complete: true` o `failed: true`. No declares éxito basándote solo en “started”.
+- **Si está disponible:** informa la instalación y el respaldo; espera la confirmación; después invoca la herramienta. La respuesta inicial solo significa “iniciada”. Si está disponible `mcp_r_local_update_status`, consúltala hasta que devuelva `complete: true` o `failed: true`; si no, verifica el estado y el registro desde PowerShell. No declares éxito basándote solo en “started”.
 - **Si no está disponible:** no pidas confirmación para esa herramienta, no afirmes que actualizaste y no recomiendes reiniciar Codex para hacerla aparecer. Informa que no se creó respaldo ni se modificaron archivos y ofrece el procedimiento oficial anterior. Para ejecutarlo, informa destino y respaldo y solicita confirmación específica. Usa `actualizar.ps1`; no improvises comandos de copia.
 - La confirmación para el actualizador MCP no autoriza por sí misma ejecutar PowerShell. Si se cambia de método, informa la acción y el respaldo de PowerShell y solicita confirmación para ese método antes de iniciarlo.
 - Después de actualizar correctamente desde PowerShell, recarga únicamente el servidor MCP `mcp-r-local` si Codex ofrece esa opción. Reinicia Codex completo solo si no puedes recargar el servidor por separado. Reinicia RStudio únicamente si el actualizador informó que estaba abierto; si lo detectó cerrado, no hace falta reiniciarlo.
@@ -382,7 +382,7 @@ Usa exclusivamente el servidor MCP mcp-r-local, instalado en ChatGPT\\MCP\\mcp-r
 Primero comprueba si mcp_r_local_update_from_github está disponible en esta sesión.
 Si está disponible, informa la instalación y el respaldo que crearás, espera mi confirmación y después ejecútalo con:
 https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git
-Después consulta mcp_r_local_update_status hasta que devuelva complete=true o failed=true. La respuesta “started” no demuestra que terminó.
+Después consulta mcp_r_local_update_status hasta que devuelva complete=true o failed=true. Si esa herramienta no está disponible en la versión instalada, comprueba el estado y el registro desde PowerShell. La respuesta “started” no demuestra que terminó.
 
 Si no está disponible, no reinicies Codex ni afirmes que actualizaste algo. Indica que no se creó respaldo ni se modificaron archivos y muestra el procedimiento oficial por PowerShell. Antes de ejecutar PowerShell, informa la instalación y el respaldo que creará y solicita una confirmación específica para ese método. Ejecuta actualizar.ps1; no sustituyas el flujo por comandos manuales de copia o npm. Si PowerShell se inicia desde una consola abierta por mí, el progreso debe verse en esa consola. Si se ejecuta mediante una herramienta de shell que no muestra una ventana, dilo con claridad y valida runtime/update-state.json, el respaldo y el registro antes de declarar éxito.
 ~~~
