@@ -1,0 +1,14 @@
+# Perfiles avanzados de CRAN para el MCP R Local
+# El perfil mcp requiere JAGS instalado en Windows.
+mcp
+rjags
+coda
+posterior
+loo
+bayesplot
+tidybayes
+MASS
+segmented
+
+# mcptools implementa servidores y clientes MCP escritos en R.
+mcptools
