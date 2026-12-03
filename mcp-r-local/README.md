@@ -174,6 +174,13 @@ No instales ni actualices programas.
 
 La herramienta detecta las versiones instaladas, consulta las fuentes oficiales por Internet y compara las versiones. Solo informa; no instala ni actualiza nada. Si una fuente oficial no responde, mostrará el error para ese producto y marcará el diagnóstico como incompleto.
 
+**No confundas el nombre del servidor con el nombre de la herramienta:**
+
+- Servidor MCP: `mcp-r-local`
+- Herramienta: `r_environment_health_check`
+
+No pidas el servidor `r`; ese no es el nombre configurado por este paquete. Para comprobar que instalaste la versión que incluye la herramienta, ejecuta primero `mcp_r_local_health_check`: debe informar `release: 0.7.0`. Si la herramienta no aparece o el health check informa una versión anterior, sigue la sección [Actualizar el MCP desde PowerShell](#actualizar-el-mcp-desde-powershell). No reinicies Codex para hacer aparecer una herramienta que falta y no interpretes su ausencia como “no hay sesiones R”.
+
 ## Primera prueba con RStudio visible
 
 Esta prueba confirma que Codex puede usar RStudio mediante el MCP.
