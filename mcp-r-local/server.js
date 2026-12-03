@@ -812,18 +812,30 @@ server.tool("mcp_r_local_update_status", "Consulta el estado y el registro de la
         }
       }
     }
-    const complete = state.ok === true && state.stage === "mcp_reload_required" && state.backup_verified === true;
-    const failed = state.ok === false || state.stage === "failed" || state.stage === "updater_launch_failed";
+    let backupPathExists = false;
+    if (typeof state.backup_root === "string") {
+      try { backupPathExists = (await fs.stat(state.backup_root)).isDirectory(); } catch {}
+    }
+    let logPathExists = false;
+    if (typeof state.log_file === "string") {
+      try { logPathExists = (await fs.stat(state.log_file)).isFile(); } catch {}
+    }
+    const finalStage = state.stage === "mcp_reload_required";
+    const complete = state.ok === true && finalStage && state.backup_verified === true && backupPathExists && logPathExists;
+    const failed = state.ok === false || state.stage === "failed" || state.stage === "updater_launch_failed" ||
+      (finalStage && !complete);
     return { content: [{ type: "text", text: JSON.stringify({
       ...state,
       complete,
       failed,
+      backup_path_exists: backupPathExists,
+      log_path_exists: logPathExists,
       log_tail: logTail,
       log_error: logError,
       next_action: complete
-        ? "La actualización y el respaldo están verificados. Recarga el servidor mcp-r-local; reinicia RStudio solo si el estado indica que estaba abierto."
+        ? "Actualización, respaldo y registro verificados. Recarga el servidor mcp-r-local; reinicia RStudio solo si rstudio_was_running=true."
         : failed
-          ? "No declares la actualización completada. Conserva el respaldo y el registro; revisa el error antes de reintentar."
+          ? "No declares la actualización completada. Conserva el respaldo y el registro; revisa el error o el archivo faltante antes de reintentar."
           : "La actualización sigue en curso o aún no llegó al estado final. Vuelve a consultar mcp_r_local_update_status; no repitas la actualización."
     }, null, 2) }] };
   } catch (error) {
