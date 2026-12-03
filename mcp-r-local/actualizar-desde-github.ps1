@@ -42,20 +42,36 @@ try {
     if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
       $previous = ([IO.File]::ReadAllText($stateFile).TrimStart([char]0xFEFF)) | ConvertFrom-Json
     }
+    $sourceCommit = $null
+    $backupVerified = $false
+    $backupFileCount = 0
+    $backupTotalBytes = 0
+    $rstudioWasRunning = $false
+    $rstudioPids = @()
+    $logFile = $null
+    if ($previous) {
+      $sourceCommit = $previous.source_commit
+      $backupVerified = [bool]$previous.backup_verified
+      $backupFileCount = $previous.backup_file_count
+      $backupTotalBytes = $previous.backup_total_bytes
+      $rstudioWasRunning = $previous.rstudio_was_running
+      $rstudioPids = $previous.rstudio_pids
+      $logFile = $previous.log_file
+    }
     $state = [pscustomobject]@{
       ok = $false
       stage = 'failed'
       message = $_.Exception.Message
       repository = $normalized
-      source_commit = if ($previous) { $previous.source_commit } else { $null }
+      source_commit = $sourceCommit
       target_root = $TargetRoot
       backup_root = $BackupRoot
-      backup_verified = if ($previous) { [bool]$previous.backup_verified } else { $false }
-      backup_file_count = if ($previous) { $previous.backup_file_count } else { 0 }
-      backup_total_bytes = if ($previous) { $previous.backup_total_bytes } else { 0 }
-      rstudio_was_running = if ($previous) { $previous.rstudio_was_running } else { $false }
-      rstudio_pids = if ($previous) { $previous.rstudio_pids } else { @() }
-      log_file = if ($previous) { $previous.log_file } else { $null }
+      backup_verified = $backupVerified
+      backup_file_count = $backupFileCount
+      backup_total_bytes = $backupTotalBytes
+      rstudio_was_running = $rstudioWasRunning
+      rstudio_pids = @($rstudioPids)
+      log_file = $logFile
       powershell_pid = $PID
       updated_at = (Get-Date).ToString('o')
     }
