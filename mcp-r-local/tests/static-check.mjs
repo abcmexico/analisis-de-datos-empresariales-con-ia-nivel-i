@@ -5,6 +5,7 @@ const server = fs.readFileSync(new URL("server.js", root), "utf8");
 const required = [
   "mcp_r_local_health_check",
   "r_environment_health_check",
+  \"release\": \"0.7.0\",
   "getEnvironmentVersionReport",
   "stable_official_version",
   "update_available",
