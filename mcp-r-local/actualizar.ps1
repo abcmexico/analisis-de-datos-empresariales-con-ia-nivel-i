@@ -5,7 +5,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $ConfirmUpdate) { throw 'La actualización requiere confirmación explícita.' }
+if (-not $ConfirmUpdate) {
+  Write-Host 'Actualizador de MCP R Local desde GitHub' -ForegroundColor Cyan
+  Write-Host "Repositorio: $RepositoryUrl" -ForegroundColor DarkGray
+  Write-Host "Instalación que se actualizará: $TargetRoot" -ForegroundColor Yellow
+  $plannedBackup = "$TargetRoot-backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+  Write-Host "Respaldo que se creará: $plannedBackup" -ForegroundColor Yellow
+  Write-Host 'Se conservarán entrada, salidas, R-library y runtime.' -ForegroundColor DarkGray
+  $answer = Read-Host "Escribe ACTUALIZAR para continuar"
+  if ($answer -cne 'ACTUALIZAR') { throw 'Actualización cancelada. No se modificó la instalación.' }
+}
 
 $allowed = @(
   'https://github.com/abcmexico/analisis-de-datos-empresariales-con-ia-nivel-i.git',
@@ -15,7 +24,9 @@ $normalized = $RepositoryUrl.TrimEnd('/')
 if ($allowed -notcontains $normalized) {
   throw "Repositorio no autorizado. Usa: $($allowed -join ', ')"
 }
-if (-not (Test-Path -LiteralPath $TargetRoot)) { throw "No existe la instalación: $TargetRoot" }
+if (-not (Test-Path -LiteralPath $TargetRoot -PathType Container)) { throw "No existe la instalación: $TargetRoot" }
+$TargetRoot = [IO.Path]::GetFullPath($TargetRoot).TrimEnd('\')
+if (-not (Test-Path -LiteralPath (Join-Path $TargetRoot 'server.js'))) { throw "La carpeta no parece una instalación de mcp-r-local: $TargetRoot" }
 
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $parent = Split-Path -Parent $TargetRoot
